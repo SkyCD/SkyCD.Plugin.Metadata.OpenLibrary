@@ -1,4 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using SkyCD.Plugin.Metadata.OpenLibrary.Exceptions;
 
 namespace SkyCD.Plugin.Metadata.OpenLibrary.Configuration;
 
@@ -12,21 +16,68 @@ internal static class OpenLibrarySettingsText
     public const string NetworkUse = Prefix + "NetworkUse";
     public const string Dependency = Prefix + "Dependency";
 
-    public static IReadOnlyDictionary<string, string> Catalogs { get; } = new Dictionary<string, string>
+    private const string ResourcePrefix = "SkyCD.Plugin.Metadata.OpenLibrary.Configuration.";
+
+    public static IReadOnlySet<string> GetSupportedCultures() =>
+        new SortedSet<string>(AvailableCultures().Keys, StringComparer.OrdinalIgnoreCase);
+
+    public static string? GetCatalog(string cultureName)
     {
-        ["en"] = """
-            ui.Heading: Open Library book lookups
-            ui.ApplicableMedia: This plugin matches cataloged ebooks and comics. It reads the ebook metadata captured by the EBook metadata plugin and the comic metadata captured by the EComic metadata plugin, then asks Open Library for the matching work.
-            ui.RequiredMetadata: An ebook lookup needs a valid ISBN, or both the title and the authors captured by the EBook plugin. A comic lookup needs the title and writer captured by the EComic plugin. Items scanned without that metadata are skipped and no request is sent.
-            ui.NetworkUse: Only the ISBN, or the title and author, leaves this computer, and only to openlibrary.org. Requests are limited to one per second, and nothing is sent until a description pass requests online metadata.
-            ui.Dependency: The EBook and EComic metadata plugins must be installed and enabled. SkyCD keeps this plugin disabled while either plugin is missing or disabled, so Open Library always runs after the ebook and comic metadata has been scanned.
-            """,
-        ["lt"] = """
-            ui.Heading: „Open Library“ knygų paieška
-            ui.ApplicableMedia: Šis papildinys sutapatina kataloge esančias elektronines knygas ir komiksus. Jis naudoja elektroninių knygų papildinio užfiksuotus metaduomenis ir komiksų papildinio užfiksuotus komiksų metaduomenis, tada „Open Library“ svetainėje ieško atitinkančio kūrinio.
-            ui.RequiredMetadata: Elektroninės knygos paieškai reikia galiojančio ISBN arba elektroninių knygų papildinio užfiksuoto pavadinimo ir autorių. Komikso paieškai reikia komiksų papildinio užfiksuoto pavadinimo ir scenaristo. Elementai, nuskaityti be šių metaduomenų, praleidžiami ir užklausa nesiunčiama.
-            ui.NetworkUse: Iš šio kompiuterio išsiunčiamas tik ISBN arba pavadinimas ir autorius, ir tik į openlibrary.org. Užklausų dažnis ribojamas iki vienos per sekundę, o duomenys nesiunčiami tol, kol aprašymo generavimas nepaprašo internetinių metaduomenų.
-            ui.Dependency: Turi būti įdiegti ir įjungti elektroninių knygų bei komiksų metaduomenų papildiniai. „SkyCD“ laiko šį papildinį išjungtą, kol bent vieno jų nėra arba jis išjungtas, todėl „Open Library“ visada veikia po to, kai nuskaityti elektroninių knygų ir komiksų metaduomenys.
-            """
-    };
+        ArgumentException.ThrowIfNullOrWhiteSpace(cultureName);
+        var wanted = CultureInfo.GetCultureInfo(cultureName.Trim()).Name;
+        return AvailableCultures().TryGetValue(wanted, out var resourceName)
+            ? ReadCatalog(wanted, resourceName)
+            : null;
+    }
+
+    public static IReadOnlyDictionary<string, string> Catalogs
+    {
+        get
+        {
+            var catalogs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var culture in AvailableCultures().Keys)
+            {
+                catalogs[culture] = GetCatalog(culture)
+                    ?? throw new OpenLibraryLocalizationException($"embedded catalog '{culture}' is missing");
+            }
+
+            return catalogs;
+        }
+    }
+
+    private static SortedDictionary<string, string> AvailableCultures()
+    {
+        var cultures = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in typeof(OpenLibrarySettingsText).Assembly.GetManifestResourceNames())
+        {
+            if (!name.StartsWith(ResourcePrefix, StringComparison.Ordinal)
+                || !name.EndsWith(".yaml", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            // The final dash separates the culture (including an optional region) from the catalog group.
+            var fileName = name[ResourcePrefix.Length..^".yaml".Length];
+            var separator = fileName.LastIndexOf('-');
+            var candidate = separator < 0 ? fileName : fileName[..separator];
+            try
+            {
+                cultures[CultureInfo.GetCultureInfo(candidate).Name] = name;
+            }
+            catch (CultureNotFoundException)
+            {
+                // Not a culture catalog; leave it for its own owner.
+            }
+        }
+
+        return cultures;
+    }
+
+    private static string ReadCatalog(string cultureName, string resourceName)
+    {
+        using var stream = typeof(OpenLibrarySettingsText).Assembly.GetManifestResourceStream(resourceName)
+            ?? throw new OpenLibraryLocalizationException($"embedded catalog '{cultureName}' is missing");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
 }
