@@ -25,8 +25,7 @@ jobs:
       skycd-ref: main
 
   release:
-    # Host integration needs the SkyCD main-repo mapping that lands with the plugin cutover.
-    # Bootstrap 0.1.0 publishes without it; restore `needs: host-integration` afterwards.
+    needs: host-integration
     permissions:
       contents: write
       packages: write
@@ -34,7 +33,7 @@ jobs:
     with:
       publish: ${{ github.event_name == 'push' && github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' && inputs.version != '' }}
       version: ${{ inputs.version || '' }}
-      skycd-ref: b8e92122404564e48815665b9cdfed6bea298d2d
+      skycd-ref: d1ebe281d1f9c841d7c35a46415448e737ccf74b
 
   pack:
     needs: release
