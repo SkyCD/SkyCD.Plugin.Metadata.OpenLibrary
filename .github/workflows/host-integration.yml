@@ -15,4 +15,4 @@ jobs:
   host-tests:
     uses: SkyCD/SkyCD/.github/workflows/plugin-host-tests.yml@main
     with:
-      skycd-ref: main
+      skycd-ref: d1ebe281d1f9c841d7c35a46415448e737ccf74b
