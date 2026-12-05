@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <Company>SkyCD</Company>
+        <Authors>SkyCD</Authors>
+        <AssemblyTitle>Open Library Book Lookup</AssemblyTitle>
+        <Description>Matches ebook and comic metadata captured by the EBook and EComic plugins against Open Library works. Sends only the ISBN or title and author to openlibrary.org.</Description>
+        <Version>0.1.0</Version>
+        <RepositoryUrl>https://github.com/SkyCD/SkyCD.Plugin.Metadata.OpenLibrary</RepositoryUrl>
+        <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
+        <PackageLicenseExpression>ISC</PackageLicenseExpression>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" PrivateAssets="all" />
+        <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.UI/SkyCD.UI.csproj" PrivateAssets="all" />
+        <PackageReference Include="Avalonia" Version="12.1.6" />
+    </ItemGroup>
+    <ItemGroup>
+        <AssemblyMetadata Include="AuthorUrl" Value="https://github.com/SkyCD/SkyCD.Plugin.Metadata.OpenLibrary" />
+        <InternalsVisibleTo Include="SkyCD.Plugin.Metadata.OpenLibrary.Tests" />
+        <InternalsVisibleTo Include="SkyCD.UI.Tests" />
+        <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath="" />
+        <EmbeddedResource Include="Assets/icon.ico" LogicalName="SkyCD.Plugin.Icon.ico" />
+    </ItemGroup>
+</Project>
