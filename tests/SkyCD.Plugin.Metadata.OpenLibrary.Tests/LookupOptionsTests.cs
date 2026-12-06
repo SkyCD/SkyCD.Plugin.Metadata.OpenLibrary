@@ -20,7 +20,7 @@ public sealed class LookupOptionsTests
     {
         var capability = new OpenLibraryMetadataPlugin();
 
-        await AssertPageAsync(capability, "plugins.skycd.metadata-openlibrary", OpenLibrarySettingsText.Catalogs);
+        await AssertPageAsync(capability, "plugins.skycd.metadata-openlibrary", capability.GetTranslations());
     }
 
     private static async Task AssertPageAsync(IPluginConfigurationCapability capability, string localizationNamespace,
