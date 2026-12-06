@@ -49,10 +49,7 @@ public sealed class LookupOptionsTests
         IReadOnlyDictionary<string, string> catalogs)
     {
         var localization = LocalizationService.Current;
-        var keys = catalogs["en"].Split('\n')
-            .Where(static line => line.StartsWith("ui.", System.StringComparison.Ordinal))
-            .Select(static line => line[..line.IndexOf(':')].Trim())
-            .ToArray();
+        var keys = LeafKeys(catalogs["en"]);
         Assert.Equal(5, keys.Length);
         foreach (var key in keys)
         {
@@ -61,6 +58,45 @@ public sealed class LookupOptionsTests
             Assert.True(text.IsEffectivelyVisible);
             Assert.True(text.TextWrapping == Avalonia.Media.TextWrapping.Wrap);
         }
+    }
+
+    private static string[] LeafKeys(string yaml)
+    {
+        var keys = new List<string>();
+        var stack = new List<(int Indent, string Name)>();
+        foreach (var raw in yaml.Split('\n'))
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                continue;
+            }
+
+            var indent = raw.TakeWhile(character => character == ' ').Count();
+            var trim = raw.Trim();
+            var colon = trim.IndexOf(':');
+            if (colon <= 0)
+            {
+                continue;
+            }
+
+            var name = trim[..colon];
+            var value = trim[(colon + 1)..].Trim();
+            while (stack.Count > 0 && indent <= stack[^1].Indent)
+            {
+                stack.RemoveAt(stack.Count - 1);
+            }
+
+            if (value.Length == 0)
+            {
+                stack.Add((indent, name));
+            }
+            else
+            {
+                keys.Add(string.Join('.', stack.Select(item => item.Name).Append(name)));
+            }
+        }
+
+        return [.. keys];
     }
 
     private sealed class CatalogProvider(IReadOnlyDictionary<string, string> catalogs) : ITranslationProvider

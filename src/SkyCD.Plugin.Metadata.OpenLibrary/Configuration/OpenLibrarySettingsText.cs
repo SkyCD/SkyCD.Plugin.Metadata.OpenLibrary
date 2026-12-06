@@ -16,8 +16,8 @@ internal static class OpenLibrarySettingsText
     private const string PluginId = "skycd.metadata-openlibrary";
 
     public const string Heading = "window.general.heading";
-    public const string ApplicableMedia = "window.general.applicableMedia";
-    public const string RequiredMetadata = "window.general.requiredMetadata";
-    public const string NetworkUse = "window.general.networkUse";
+    public const string ApplicableMedia = "window.general.applicable_media";
+    public const string RequiredMetadata = "window.general.required_metadata";
+    public const string NetworkUse = "window.general.network_use";
     public const string Dependency = "window.general.dependency";
 }
