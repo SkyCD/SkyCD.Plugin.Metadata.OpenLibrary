@@ -31,13 +31,17 @@ public sealed class OpenLibraryMetadataPlugin : IOnlineMetadataSourceCapability,
     public IReadOnlyList<string> KnownHosts => ["openlibrary.org"];
     public IReadOnlyList<PluginConfigurationDescriptor> Configurations => [new(Id, DisplayName)];
 
-    public IReadOnlyDictionary<string, string> GetTranslations() => OpenLibrarySettingsText.Catalogs;
+    private static readonly EmbeddedTranslationCatalog Catalogs =
+        new(typeof(OpenLibraryMetadataPlugin).Assembly, "SkyCD.Plugin.Metadata.OpenLibrary.Translations.");
 
-    /// <summary>Cultures with an embedded catalog. Implements the SDK#38 contract once released.</summary>
-    public IReadOnlySet<string> GetSupportedCultures() => OpenLibrarySettingsText.GetSupportedCultures();
+    /// <inheritdoc />
+    public IReadOnlyDictionary<string, string> GetTranslations() => Catalogs.GetTranslations();
 
-    /// <summary>One embedded YAML catalog, or null so the host falls back to English.</summary>
-    public string? GetCatalog(string cultureName) => OpenLibrarySettingsText.GetCatalog(cultureName);
+    /// <inheritdoc />
+    public IReadOnlySet<string> GetSupportedCultures() => Catalogs.GetSupportedCultures();
+
+    /// <inheritdoc />
+    public string? GetCatalog(string cultureName) => Catalogs.GetCatalog(cultureName);
 
     public Task<PluginConfigurationPage> CreatePageAsync(PluginConfigurationRequest request,
         CancellationToken cancellationToken = default)

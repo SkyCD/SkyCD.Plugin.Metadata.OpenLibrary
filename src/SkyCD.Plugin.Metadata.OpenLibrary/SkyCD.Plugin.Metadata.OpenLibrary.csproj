@@ -24,6 +24,6 @@
         <InternalsVisibleTo Include="SkyCD.UI.Tests" />
         <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath="" />
         <EmbeddedResource Include="Assets/icon.ico" LogicalName="SkyCD.Plugin.Icon.ico" />
-        <EmbeddedResource Include="Configuration\*.yaml" />
+        <EmbeddedResource Include="Translations\*.yaml" />
     </ItemGroup>
 </Project>
