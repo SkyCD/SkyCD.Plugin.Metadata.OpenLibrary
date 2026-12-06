@@ -1,0 +1,5 @@
+ui.Heading: Open Library book lookups
+ui.ApplicableMedia: This plugin matches cataloged ebooks and comics. It reads the ebook metadata captured by the EBook metadata plugin and the comic metadata captured by the EComic metadata plugin, then asks Open Library for the matching work.
+ui.RequiredMetadata: An ebook lookup needs a valid ISBN, or both the title and the authors captured by the EBook plugin. A comic lookup needs the title and writer captured by the EComic plugin. Items scanned without that metadata are skipped and no request is sent.
+ui.NetworkUse: Only the ISBN, or the title and author, leaves this computer, and only to openlibrary.org. Requests are limited to one per second, and nothing is sent until a description pass requests online metadata.
+ui.Dependency: The EBook and EComic metadata plugins must be installed and enabled. SkyCD keeps this plugin disabled while either plugin is missing or disabled, so Open Library always runs after the ebook and comic metadata has been scanned.
