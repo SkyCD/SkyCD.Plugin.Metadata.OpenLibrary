@@ -1,5 +1,7 @@
-ui.Heading: „Open Library“ knygų paieška
-ui.ApplicableMedia: Šis papildinys sutapatina kataloge esančias elektronines knygas ir komiksus. Jis naudoja elektroninių knygų papildinio užfiksuotus metaduomenis ir komiksų papildinio užfiksuotus komiksų metaduomenis, tada „Open Library“ svetainėje ieško atitinkančio kūrinio.
-ui.RequiredMetadata: Elektroninės knygos paieškai reikia galiojančio ISBN arba elektroninių knygų papildinio užfiksuoto pavadinimo ir autorių. Komikso paieškai reikia komiksų papildinio užfiksuoto pavadinimo ir scenaristo. Elementai, nuskaityti be šių metaduomenų, praleidžiami ir užklausa nesiunčiama.
-ui.NetworkUse: Iš šio kompiuterio išsiunčiamas tik ISBN arba pavadinimas ir autorius, ir tik į openlibrary.org. Užklausų dažnis ribojamas iki vienos per sekundę, o duomenys nesiunčiami tol, kol aprašymo generavimas nepaprašo internetinių metaduomenų.
-ui.Dependency: Turi būti įdiegti ir įjungti elektroninių knygų bei komiksų metaduomenų papildiniai. „SkyCD“ laiko šį papildinį išjungtą, kol bent vieno jų nėra arba jis išjungtas, todėl „Open Library“ visada veikia po to, kai nuskaityti elektroninių knygų ir komiksų metaduomenys.
+window:
+  options:
+    heading: „Open Library“ knygų paieška
+    applicable_media: Šis papildinys sutapatina kataloge esančias elektronines knygas ir komiksus. Jis naudoja elektroninių knygų papildinio užfiksuotus metaduomenis ir komiksų papildinio užfiksuotus komiksų metaduomenis, tada „Open Library“ svetainėje ieško atitinkančio kūrinio.
+    required_metadata: Elektroninės knygos paieškai reikia galiojančio ISBN arba elektroninių knygų papildinio užfiksuoto pavadinimo ir autorių. Komikso paieškai reikia komiksų papildinio užfiksuoto pavadinimo ir scenaristo. Elementai, nuskaityti be šių metaduomenų, praleidžiami ir užklausa nesiunčiama.
+    network_use: Iš šio kompiuterio išsiunčiamas tik ISBN arba pavadinimas ir autorius, ir tik į openlibrary.org. Užklausų dažnis ribojamas iki vienos per sekundę, o duomenys nesiunčiami tol, kol aprašymo generavimas nepaprašo internetinių metaduomenų.
+    dependency: Turi būti įdiegti ir įjungti elektroninių knygų bei komiksų metaduomenų papildiniai. „SkyCD“ laiko šį papildinį išjungtą, kol bent vieno jų nėra arba jis išjungtas, todėl „Open Library“ visada veikia po to, kai nuskaityti elektroninių knygų ir komiksų metaduomenys.
