@@ -23,7 +23,7 @@ internal sealed class OpenLibrarySettingsView : StackPanel
     {
         var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
         if (styleClass is not null) text.Classes.Add(styleClass);
-        text.Bind(TextBlock.TextProperty, TranslateExtension.CreateBinding(key));
+        text.Bind(TextBlock.TextProperty, TranslateExtension.CreateBinding(OpenLibrarySettingsText.Namespace, key));
         return text;
     }
 }
