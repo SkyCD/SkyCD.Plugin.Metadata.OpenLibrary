@@ -1,5 +1,5 @@
 window:
-  general:
+  options:
     heading: Open Library book lookups
     applicable_media: This plugin matches cataloged ebooks and comics. It reads the ebook metadata captured by the EBook metadata plugin and the comic metadata captured by the EComic metadata plugin, then asks Open Library for the matching work.
     required_metadata: An ebook lookup needs a valid ISBN, or both the title and the authors captured by the EBook plugin. A comic lookup needs the title and writer captured by the EComic plugin. Items scanned without that metadata are skipped and no request is sent.

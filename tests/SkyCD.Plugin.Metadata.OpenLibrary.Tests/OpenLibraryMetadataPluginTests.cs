@@ -113,8 +113,8 @@ public sealed class OpenLibraryMetadataPluginTests
             Assert.Single(PluginAssemblyMetadata.Inspect(typeof(OpenLibraryMetadataPlugin).Assembly).CapabilityTypes)));
 
         Assert.Equal(["openlibrary"], plugin.Configurations.Select(static page => page.ConfigurationId));
-        Assert.Contains("window.general.network_use", plugin.GetTranslations()["en"]);
-        Assert.Contains("window.general.network_use", plugin.GetTranslations()["lt"]);
+        Assert.Contains("window.options.network_use", plugin.GetTranslations()["en"]);
+        Assert.Contains("window.options.network_use", plugin.GetTranslations()["lt"]);
         Assert.IsAssignableFrom<ILocalizationPluginCapability>(plugin);
     }
 

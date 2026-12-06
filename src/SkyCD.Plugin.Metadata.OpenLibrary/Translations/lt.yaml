@@ -1,5 +1,5 @@
 window:
-  general:
+  options:
     heading: „Open Library“ knygų paieška
     applicable_media: Šis papildinys sutapatina kataloge esančias elektronines knygas ir komiksus. Jis naudoja elektroninių knygų papildinio užfiksuotus metaduomenis ir komiksų papildinio užfiksuotus komiksų metaduomenis, tada „Open Library“ svetainėje ieško atitinkančio kūrinio.
     required_metadata: Elektroninės knygos paieškai reikia galiojančio ISBN arba elektroninių knygų papildinio užfiksuoto pavadinimo ir autorių. Komikso paieškai reikia komiksų papildinio užfiksuoto pavadinimo ir scenaristo. Elementai, nuskaityti be šių metaduomenų, praleidžiami ir užklausa nesiunčiama.
