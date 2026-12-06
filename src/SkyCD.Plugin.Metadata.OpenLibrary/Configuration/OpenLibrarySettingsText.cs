@@ -15,9 +15,9 @@ internal static class OpenLibrarySettingsText
     // Plugin id from AssemblyInfo.cs; used only when the assembly falls outside the SkyCD.Plugin.* convention.
     private const string PluginId = "skycd.metadata-openlibrary";
 
-    public const string Heading = "ui.Heading";
-    public const string ApplicableMedia = "ui.ApplicableMedia";
-    public const string RequiredMetadata = "ui.RequiredMetadata";
-    public const string NetworkUse = "ui.NetworkUse";
-    public const string Dependency = "ui.Dependency";
+    public const string Heading = "window.general.heading";
+    public const string ApplicableMedia = "window.general.applicableMedia";
+    public const string RequiredMetadata = "window.general.requiredMetadata";
+    public const string NetworkUse = "window.general.networkUse";
+    public const string Dependency = "window.general.dependency";
 }
