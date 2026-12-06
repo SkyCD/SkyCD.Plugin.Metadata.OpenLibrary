@@ -65,7 +65,7 @@ public sealed class SettingsCatalogTests
     public void EnglishCatalogCoversEverySettingsKey()
     {
         var english = Parse(RegisteredCatalog().GetCatalog("en")!);
-        const string scope = "plugins.skycd.metadata-openlibrary.";
+        const string scope = "plugins.metadata.openlibrary.";
         var fields = typeof(OpenLibrarySettingsText).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(field => field.IsLiteral)
             .Select(field => (string)field.GetRawConstantValue()!);
