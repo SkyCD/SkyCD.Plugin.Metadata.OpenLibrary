@@ -6,11 +6,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.OpenLibrary.Configuration;
 using SkyCD.Plugin.Metadata.OpenLibrary.Views;
-using SkyCD.Plugin.OnlineMetadata.Models;
-using SkyCD.Plugin.OnlineMetadata.Parsing;
-using SkyCD.Plugin.OnlineMetadata.Sources;
+using SkyCD.Plugin.Metadata.OpenLibrary.Models;
+using SkyCD.Plugin.Metadata.OpenLibrary.Parsing;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Localization;
 
 namespace SkyCD.Plugin.Metadata.OpenLibrary;
@@ -19,12 +19,10 @@ public sealed class OpenLibraryMetadataPlugin : IOnlineMetadataSourceCapability,
     ILocalizationPluginCapability, ITranslationRegistryConsumer
 {
     private const string Id = "openlibrary";
-    private static readonly IWebFetcher DefaultFetcher = new RateLimitedWebFetcher(new HttpWebFetcher());
-    private readonly IWebFetcher fetcher;
+    private readonly IHttpClient http;
 
-    public OpenLibraryMetadataPlugin() : this(DefaultFetcher) { }
-
-    internal OpenLibraryMetadataPlugin(IWebFetcher fetcher) => this.fetcher = fetcher;
+    public OpenLibraryMetadataPlugin(IHttpClient http) =>
+        this.http = http ?? throw new ArgumentNullException(nameof(http));
 
     public string SourceId => Id;
     public string DisplayName => "Open Library";
@@ -79,8 +77,9 @@ public sealed class OpenLibraryMetadataPlugin : IOnlineMetadataSourceCapability,
             var search = isbn is not null
                 ? $"isbn={Uri.EscapeDataString(isbn)}"
                 : $"title={Uri.EscapeDataString(query.Title!)}&author={Uri.EscapeDataString(authorsToMatch[0])}";
-            var url = $"https://openlibrary.org/search.json?{search}&fields=key,title,author_name,isbn&limit=20";
-            using var json = JsonDocument.Parse(await fetcher.GetStringAsync(url, cancellationToken).ConfigureAwait(false));
+            var url = new Uri($"https://openlibrary.org/search.json?{search}&fields=key,title,author_name,isbn&limit=20");
+            using var json = JsonDocument.Parse(await http.GetStringAsync(url, cancellationToken,
+                TimeSpan.FromSeconds(1)).ConfigureAwait(false));
             if (json.RootElement.TryGetProperty("numFoundExact", out var exactCount) &&
                 exactCount.ValueKind == JsonValueKind.False)
             {

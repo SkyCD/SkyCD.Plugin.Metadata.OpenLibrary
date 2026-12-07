@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Lifecycle;
 using SkyCD.SDK.Localization;
 using SkyCD.Testing;
@@ -90,6 +91,22 @@ public sealed class OpenLibraryMetadataPluginTests
     }
 
     [Fact]
+    public async Task RequestsOneSecondBetweenLookups()
+    {
+        var factory = new StubFetcher("""{"numFound":0,"docs":[]}""");
+        var provider = new OpenLibraryMetadataPlugin(factory);
+        var request = new OnlineMetadataRequest("""{"Identifier":"9780140328721"}""", null, "en");
+
+        Assert.Null(factory.MinimumRequestInterval);
+
+        await provider.FetchAsync(request, CancellationToken.None);
+        await provider.FetchAsync(request, CancellationToken.None);
+
+        Assert.Equal(TimeSpan.FromSeconds(1), factory.MinimumRequestInterval);
+        Assert.Equal(2, factory.Requested.Count);
+    }
+
+    [Fact]
     public void IsDiscoveredAsAReplacementThatWaitsForBothBookScanners()
     {
         var assembly = typeof(OpenLibraryMetadataPlugin).Assembly;
@@ -100,8 +117,9 @@ public sealed class OpenLibraryMetadataPluginTests
             assembly.GetCustomAttributes<RequiredPluginAttribute>().Select(attribute => attribute.PluginId).Order());
         Assert.Equal(["skycd.metadata-media-lookup"], ReplacedPluginIds(assembly));
         Assert.Equal("50", Metadata(assembly, "SkyCD.Metadata.Priority"));
-        var capability = Assert.IsType<OpenLibraryMetadataPlugin>(
-            Activator.CreateInstance(Assert.Single(metadata.CapabilityTypes)));
+        var constructor = Assert.Single(typeof(OpenLibraryMetadataPlugin).GetConstructors());
+        Assert.Equal(typeof(IHttpClient), Assert.Single(constructor.GetParameters()).ParameterType);
+        var capability = new OpenLibraryMetadataPlugin(new StubFetcher(""));
         Assert.Equal("openlibrary", capability.SourceId);
         Assert.Contains("openlibrary.org", capability.KnownHosts);
     }
@@ -109,8 +127,7 @@ public sealed class OpenLibraryMetadataPluginTests
     [Fact]
     public void ExplainsItsMediaMetadataAndNetworkUseInBothLanguages()
     {
-        var plugin = Assert.IsType<OpenLibraryMetadataPlugin>(Activator.CreateInstance(
-            Assert.Single(PluginAssemblyMetadata.Inspect(typeof(OpenLibraryMetadataPlugin).Assembly).CapabilityTypes)));
+        var plugin = new OpenLibraryMetadataPlugin(new StubFetcher(""));
 
         Assert.Equal(["openlibrary"], plugin.Configurations.Select(static page => page.ConfigurationId));
         Assert.Contains("network_use:", plugin.GetTranslations()["en"]);
