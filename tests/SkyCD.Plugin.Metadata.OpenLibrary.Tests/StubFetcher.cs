@@ -1,14 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.Plugin.Metadata.OpenLibrary.Sources;
+using SkyCD.SDK.Capabilities.Networking;
 
 namespace SkyCD.Plugin.Metadata.OpenLibrary.Tests;
 
 /// <summary>A canned web fetcher: it records requested URLs and returns fixed bodies or raises failures.</summary>
-internal sealed class StubFetcher : IWebFetcher
+internal sealed class StubFetcher : IHttpClient
 {
     private readonly Func<string, string?> handler;
 
@@ -20,12 +21,17 @@ internal sealed class StubFetcher : IWebFetcher
 
     public List<string> Requested { get; } = [];
 
-    public Task<string> GetStringAsync(string url, CancellationToken cancellationToken)
+    public TimeSpan? MinimumRequestInterval { get; private set; }
+
+    public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken,
+        TimeSpan minimumRequestInterval = default)
     {
+        MinimumRequestInterval = minimumRequestInterval;
+        var url = request.RequestUri!.OriginalString;
         Requested.Add(url);
         cancellationToken.ThrowIfCancellationRequested();
         var body = handler(url);
         if (body is null) throw new HttpRequestException($"stub returned no content for {url}");
-        return Task.FromResult(body);
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) });
     }
 }

@@ -43,7 +43,7 @@ public sealed class SettingsCatalogTests
     public void CatalogsMatchTheEmbeddedDocuments()
     {
         var catalogs = RegisteredCatalog();
-        var translations = new OpenLibraryMetadataPlugin().GetTranslations();
+        var translations = new OpenLibraryMetadataPlugin(new StubFetcher("")).GetTranslations();
 
         Assert.Equivalent(new[] { "en", "lt" }, translations.Keys);
         Assert.Equal(catalogs.GetCatalog("en"), translations["en"]);
@@ -80,7 +80,7 @@ public sealed class SettingsCatalogTests
 
     private static EmbeddedTranslationCatalog RegisteredCatalog()
     {
-        var plugin = new OpenLibraryMetadataPlugin();
+        var plugin = new OpenLibraryMetadataPlugin(new StubFetcher(""));
         var registry = new RecordingRegistry();
         plugin.InitializeTranslationRegistry(registry);
         return Assert.IsType<EmbeddedTranslationCatalog>(registry.Registered);

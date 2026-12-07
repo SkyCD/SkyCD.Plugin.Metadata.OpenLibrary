@@ -18,7 +18,7 @@ public sealed class LookupOptionsTests
     [AvaloniaFact]
     public async Task OpenLibraryPageExplainsMediaMetadataNetworkAndDependency()
     {
-        var capability = new OpenLibraryMetadataPlugin();
+        var capability = new OpenLibraryMetadataPlugin(new StubFetcher(""));
 
         await AssertPageAsync(capability, "plugins.metadata.openlibrary", capability.GetTranslations());
     }
