@@ -3,7 +3,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace SkyCD.Plugin.OnlineMetadata.Sources;
+namespace SkyCD.Plugin.Metadata.OpenLibrary.Sources;
 
 /// <summary>
 /// The production <see cref="IWebFetcher"/>. A single <see cref="HttpClient"/> is shared across calls for

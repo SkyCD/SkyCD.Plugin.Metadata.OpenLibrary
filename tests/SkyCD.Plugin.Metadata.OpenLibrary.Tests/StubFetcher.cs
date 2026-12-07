@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.Plugin.OnlineMetadata.Sources;
+using SkyCD.Plugin.Metadata.OpenLibrary.Sources;
 
 namespace SkyCD.Plugin.Metadata.OpenLibrary.Tests;
 

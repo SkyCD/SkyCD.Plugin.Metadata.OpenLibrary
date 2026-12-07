@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace SkyCD.Plugin.OnlineMetadata.Sources;
+namespace SkyCD.Plugin.Metadata.OpenLibrary.Sources;
 
 internal sealed class RateLimitedWebFetcher(IWebFetcher fetcher) : IWebFetcher
 {

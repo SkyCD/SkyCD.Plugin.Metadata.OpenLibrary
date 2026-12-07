@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using System.Text.Json;
 
-namespace SkyCD.Plugin.OnlineMetadata.Models;
+namespace SkyCD.Plugin.Metadata.OpenLibrary.Models;
 
 internal sealed record TaggedMediaQuery(string? Identifier, string? Title, string? Creator)
 {

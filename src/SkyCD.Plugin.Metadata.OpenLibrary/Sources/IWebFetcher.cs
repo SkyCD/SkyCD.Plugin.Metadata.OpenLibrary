@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace SkyCD.Plugin.OnlineMetadata.Sources;
+namespace SkyCD.Plugin.Metadata.OpenLibrary.Sources;
 
 /// <summary>
 /// The single network seam a source plugin uses. It is deliberately narrow so a plugin performs no I/O
