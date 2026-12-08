@@ -62,11 +62,12 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
             }));
     }
 
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataRequest request, CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target, IDictionary<string, string> properties,
+        CancellationToken cancellationToken)
     {
         try
         {
-            var query = TaggedMediaQuery.Parse(request.Query);
+            var query = TaggedMediaQuery.Parse(target.Kind == MetadataTargetKind.Text ? target.Value : null);
             if (query is null) return MetadataGatheringResult.Failure(SourceId, null, "Missing book metadata.");
             var isbn = TaggedMediaQuery.Isbn(query.Identifier);
             var authorsToMatch = query.Creator?.Split(';', StringSplitOptions.TrimEntries |
