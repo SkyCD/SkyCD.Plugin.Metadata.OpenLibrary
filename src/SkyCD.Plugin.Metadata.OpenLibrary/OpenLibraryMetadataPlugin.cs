@@ -15,7 +15,7 @@ using SkyCD.SDK.Localization;
 
 namespace SkyCD.Plugin.Metadata.OpenLibrary;
 
-public sealed class OpenLibraryMetadataPlugin : IOnlineMetadataSourceCapability, IPluginConfigurationCapability,
+public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfigurationCapability,
     ILocalizationPluginCapability, ITranslationRegistryConsumer
 {
     private const string Id = "openlibrary";
@@ -62,17 +62,18 @@ public sealed class OpenLibraryMetadataPlugin : IOnlineMetadataSourceCapability,
             }));
     }
 
-    public async Task<OnlineMetadataResult> FetchAsync(OnlineMetadataRequest request, CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target, IDictionary<string, string> properties,
+        CancellationToken cancellationToken)
     {
         try
         {
-            var query = TaggedMediaQuery.Parse(request.Query);
-            if (query is null) return OnlineMetadataResult.Failure(SourceId, null, "Missing book metadata.");
+            var query = TaggedMediaQuery.Parse(target.Kind == MetadataTargetKind.Text ? target.Value : null);
+            if (query is null) return MetadataGatheringResult.Failure(SourceId, null, "Missing book metadata.");
             var isbn = TaggedMediaQuery.Isbn(query.Identifier);
             var authorsToMatch = query.Creator?.Split(';', StringSplitOptions.TrimEntries |
                 StringSplitOptions.RemoveEmptyEntries) ?? [];
             if (isbn is null && (string.IsNullOrWhiteSpace(query.Title) || authorsToMatch.Length == 0))
-                return OnlineMetadataResult.Failure(SourceId, null, "Missing ISBN or title and author.");
+                return MetadataGatheringResult.Failure(SourceId, null, "Missing ISBN or title and author.");
 
             var search = isbn is not null
                 ? $"isbn={Uri.EscapeDataString(isbn)}"
@@ -83,7 +84,7 @@ public sealed class OpenLibraryMetadataPlugin : IOnlineMetadataSourceCapability,
             if (json.RootElement.TryGetProperty("numFoundExact", out var exactCount) &&
                 exactCount.ValueKind == JsonValueKind.False)
             {
-                return OnlineMetadataResult.Failure(SourceId, null, "No unique book match.");
+                return MetadataGatheringResult.Failure(SourceId, null, "No unique book match.");
             }
 
             var candidates = LookupJson.CompleteResults(json.RootElement, "numFound", "docs")
@@ -94,14 +95,14 @@ public sealed class OpenLibraryMetadataPlugin : IOnlineMetadataSourceCapability,
                 .Where(row => LookupJson.Text(row, "key")?.StartsWith("/works/OL", StringComparison.Ordinal) == true)
                 .DistinctBy(row => LookupJson.Text(row, "key")).Take(2).ToArray();
             if (candidates.Length != 1 || LookupJson.Text(candidates[0], "title") is not { Length: > 0 } title)
-                return OnlineMetadataResult.Failure(SourceId, null, "No unique book match.");
+                return MetadataGatheringResult.Failure(SourceId, null, "No unique book match.");
 
             var book = candidates[0];
             var facts = new Dictionary<string, string> { ["Title"] = title };
             var authors = string.Join("; ", Values(book, "author_name"));
             if (authors.Length > 0) facts["Authors"] = authors;
             if (isbn is not null) facts["ISBN"] = isbn;
-            return OnlineMetadataResult.Success(SourceId, "https://openlibrary.org" + LookupJson.Text(book, "key"), facts);
+            return MetadataGatheringResult.Success(SourceId, "https://openlibrary.org" + LookupJson.Text(book, "key"), facts);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -109,7 +110,7 @@ public sealed class OpenLibraryMetadataPlugin : IOnlineMetadataSourceCapability,
         }
         catch (Exception exception)
         {
-            return OnlineMetadataResult.Failure(SourceId, null, exception.GetType().Name);
+            return MetadataGatheringResult.Failure(SourceId, null, exception.GetType().Name);
         }
     }
 
