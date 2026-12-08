@@ -34,7 +34,7 @@ public sealed class OpenLibraryMetadataPluginTests
         var rows = hits == 1 ? first : first + "," + second;
         var provider = new OpenLibraryMetadataPlugin(new StubFetcher($$"""{"numFound":{{hits}},"docs":[{{rows}}]}"""));
 
-        var result = await provider.FetchAsync(new OnlineMetadataRequest(
+        var result = await provider.GatherAsync(new MetadataRequest(
             $$"""{"Identifier":"{{queryIsbn}}"}""", null, "en"), CancellationToken.None);
 
         Assert.Equal(accepted, result.Succeeded);
@@ -55,7 +55,7 @@ public sealed class OpenLibraryMetadataPluginTests
         var provider = new OpenLibraryMetadataPlugin(new StubFetcher($$"""
             {"numFound":1,"docs":[{"key":"/works/OL2W","title":"Example","author_name":{{returnedAuthorsJson}}}]}
             """));
-        var result = await provider.FetchAsync(new OnlineMetadataRequest(
+        var result = await provider.GatherAsync(new MetadataRequest(
             $$"""{"Title":"Example","Creator":"{{taggedAuthors}}"}""", null, "en"), CancellationToken.None);
 
         Assert.Equal(accepted, result.Succeeded);
@@ -72,7 +72,7 @@ public sealed class OpenLibraryMetadataPluginTests
             ]}
             """));
 
-        var result = await provider.FetchAsync(new OnlineMetadataRequest(
+        var result = await provider.GatherAsync(new MetadataRequest(
             "{\"Title\":\"Example\",\"Creator\":\"Alice\"}", null, "en"), CancellationToken.None);
 
         Assert.Equal(accepted, result.Succeeded);
@@ -83,8 +83,8 @@ public sealed class OpenLibraryMetadataPluginTests
     {
         var fetcher = new StubFetcher("""{"numFound":0,"docs":[]}""");
 
-        var result = await new OpenLibraryMetadataPlugin(fetcher).FetchAsync(
-            new OnlineMetadataRequest("""{"Title":"A Comic"}""", null, "en"), CancellationToken.None);
+        var result = await new OpenLibraryMetadataPlugin(fetcher).GatherAsync(
+            new MetadataRequest("""{"Title":"A Comic"}""", null, "en"), CancellationToken.None);
 
         Assert.False(result.Succeeded);
         Assert.Empty(fetcher.Requested);
@@ -95,12 +95,12 @@ public sealed class OpenLibraryMetadataPluginTests
     {
         var factory = new StubFetcher("""{"numFound":0,"docs":[]}""");
         var provider = new OpenLibraryMetadataPlugin(factory);
-        var request = new OnlineMetadataRequest("""{"Identifier":"9780140328721"}""", null, "en");
+        var request = new MetadataRequest("""{"Identifier":"9780140328721"}""", null, "en");
 
         Assert.Null(factory.MinimumRequestInterval);
 
-        await provider.FetchAsync(request, CancellationToken.None);
-        await provider.FetchAsync(request, CancellationToken.None);
+        await provider.GatherAsync(request, CancellationToken.None);
+        await provider.GatherAsync(request, CancellationToken.None);
 
         Assert.Equal(TimeSpan.FromSeconds(1), factory.MinimumRequestInterval);
         Assert.Equal(2, factory.Requested.Count);
