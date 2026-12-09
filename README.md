@@ -23,7 +23,7 @@ the SkyCD GitHub Packages source with a credential that has `read:packages` acce
 
 ```sh
 git clone https://github.com/SkyCD/SkyCD.git .host/SkyCD
-git -C .host/SkyCD checkout b8e92122404564e48815665b9cdfed6bea298d2d
+git -C .host/SkyCD checkout main
 dotnet restore src/SkyCD.Plugin.Metadata.OpenLibrary/SkyCD.Plugin.Metadata.OpenLibrary.csproj --locked-mode
 dotnet test tests/SkyCD.Plugin.Metadata.OpenLibrary.Tests/SkyCD.Plugin.Metadata.OpenLibrary.Tests.csproj --configuration Release
 dotnet pack src/SkyCD.Plugin.Metadata.OpenLibrary/SkyCD.Plugin.Metadata.OpenLibrary.csproj -c Release --no-restore
