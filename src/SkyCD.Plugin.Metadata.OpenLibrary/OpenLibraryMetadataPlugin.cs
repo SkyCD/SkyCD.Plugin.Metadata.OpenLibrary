@@ -5,9 +5,9 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.OpenLibrary.Configuration;
-using SkyCD.Plugin.Metadata.OpenLibrary.Views;
 using SkyCD.Plugin.Metadata.OpenLibrary.Models;
 using SkyCD.Plugin.Metadata.OpenLibrary.Parsing;
+using SkyCD.Plugin.Metadata.OpenLibrary.Views;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Networking;
@@ -79,30 +79,28 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
                 ? $"isbn={Uri.EscapeDataString(isbn)}"
                 : $"title={Uri.EscapeDataString(query.Title!)}&author={Uri.EscapeDataString(authorsToMatch[0])}";
             var url = new Uri($"https://openlibrary.org/search.json?{search}&fields=key,title,author_name,isbn&limit=20");
-            using var json = JsonDocument.Parse(await http.GetStringAsync(url, cancellationToken,
-                TimeSpan.FromSeconds(1)).ConfigureAwait(false));
-            if (json.RootElement.TryGetProperty("numFoundExact", out var exactCount) &&
-                exactCount.ValueKind == JsonValueKind.False)
-            {
+            var json = await http.GetStringAsync(url, cancellationToken,
+                TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+            var response = JsonSerializer.Deserialize<BookSearchResponse>(json);
+            if (response?.Documents is not { } rows || response.TotalIsExact == false || response.Total != rows.Length)
                 return MetadataGatheringResult.Failure(SourceId, null, "No unique book match.");
-            }
 
-            var candidates = LookupJson.CompleteResults(json.RootElement, "numFound", "docs")
+            var candidates = rows.OfType<BookDocument>()
                 .Where(row => isbn is not null
-                    ? Values(row, "isbn").Any(value => TaggedMediaQuery.Isbn(value) == isbn)
-                    : LookupJson.Same(LookupJson.Text(row, "title"), query.Title) &&
-                      SameAuthors(Values(row, "author_name"), authorsToMatch))
-                .Where(row => LookupJson.Text(row, "key")?.StartsWith("/works/OL", StringComparison.Ordinal) == true)
-                .DistinctBy(row => LookupJson.Text(row, "key")).Take(2).ToArray();
-            if (candidates.Length != 1 || LookupJson.Text(candidates[0], "title") is not { Length: > 0 } title)
+                    ? (row.Isbns ?? []).OfType<string>().Any(value => TaggedMediaQuery.Isbn(value) == isbn)
+                    : LookupText.Same(row.Title, query.Title) &&
+                      SameAuthors((row.Authors ?? []).OfType<string>(), authorsToMatch))
+                .Where(row => row.Key?.StartsWith("/works/OL", StringComparison.Ordinal) == true)
+                .DistinctBy(row => row.Key).Take(2).ToArray();
+            if (candidates.Length != 1 || candidates[0].Title is not { Length: > 0 } title)
                 return MetadataGatheringResult.Failure(SourceId, null, "No unique book match.");
 
             var book = candidates[0];
             var facts = new Dictionary<string, string> { ["Title"] = title };
-            var authors = string.Join("; ", Values(book, "author_name"));
+            var authors = string.Join("; ", (book.Authors ?? []).OfType<string>());
             if (authors.Length > 0) facts["Authors"] = authors;
             if (isbn is not null) facts["ISBN"] = isbn;
-            return MetadataGatheringResult.Success(SourceId, "https://openlibrary.org" + LookupJson.Text(book, "key"), facts);
+            return MetadataGatheringResult.Success(SourceId, "https://openlibrary.org" + book.Key, facts);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -117,14 +115,7 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
     private static bool SameAuthors(IEnumerable<string> returnedAuthors, IEnumerable<string> taggedAuthors)
     {
         var comparer = StringComparer.OrdinalIgnoreCase;
-        return returnedAuthors.Select(LookupJson.Normalize).Order(comparer)
-            .SequenceEqual(taggedAuthors.Select(LookupJson.Normalize).Order(comparer), comparer);
+        return returnedAuthors.Select(LookupText.Normalize).Order(comparer)
+            .SequenceEqual(taggedAuthors.Select(LookupText.Normalize).Order(comparer), comparer);
     }
-
-    private static IEnumerable<string> Values(JsonElement row, string key) =>
-        row.ValueKind == JsonValueKind.Object && row.TryGetProperty(key, out var values) &&
-        values.ValueKind == JsonValueKind.Array
-            ? values.EnumerateArray().Where(value => value.ValueKind == JsonValueKind.String)
-                .Select(value => value.GetString()).OfType<string>()
-            : [];
 }
