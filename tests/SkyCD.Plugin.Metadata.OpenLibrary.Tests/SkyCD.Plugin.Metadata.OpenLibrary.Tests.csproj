@@ -14,7 +14,7 @@
         <PackageReference Include="Avalonia.Themes.Simple" Version="12.1.6" />
         <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" />
-        <PackageReference Include="SkyCD.Testing" Version="[3.0.0-alpha.1]" />
+        <PackageReference Include="SkyCD.Testing" Version="[3.0.0-alpha.2]" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="../../src/SkyCD.Plugin.Metadata.OpenLibrary/SkyCD.Plugin.Metadata.OpenLibrary.csproj" />
