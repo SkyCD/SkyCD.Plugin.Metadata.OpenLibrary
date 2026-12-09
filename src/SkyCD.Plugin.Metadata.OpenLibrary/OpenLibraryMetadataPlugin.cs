@@ -62,7 +62,7 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
             }));
     }
 
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target, IDictionary<string, string> properties,
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target, IDictionary<string, object> properties,
         CancellationToken cancellationToken)
     {
         try
@@ -96,11 +96,11 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
                 return MetadataGatheringResult.Failure(SourceId, null, "No unique book match.");
 
             var book = candidates[0];
-            var facts = new Dictionary<string, string> { ["Title"] = title };
+            properties["Title"] = title;
             var authors = string.Join("; ", (book.Authors ?? []).OfType<string>());
-            if (authors.Length > 0) facts["Authors"] = authors;
-            if (isbn is not null) facts["ISBN"] = isbn;
-            return MetadataGatheringResult.Success(SourceId, "https://openlibrary.org" + book.Key, facts);
+            if (authors.Length > 0) properties["Authors"] = authors;
+            if (isbn is not null) properties["ISBN"] = isbn;
+            return MetadataGatheringResult.Success(SourceId, "https://openlibrary.org" + book.Key);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
