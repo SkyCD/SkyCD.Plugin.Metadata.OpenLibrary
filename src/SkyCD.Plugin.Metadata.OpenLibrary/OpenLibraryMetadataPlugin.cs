@@ -16,7 +16,7 @@ using SkyCD.SDK.Localization;
 namespace SkyCD.Plugin.Metadata.OpenLibrary;
 
 public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfigurationCapability,
-    ILocalizationPluginCapability, ITranslationRegistryConsumer
+    ITranslationRegistryConsumer
 {
     private const string Id = "openlibrary";
     private readonly IHttpClient http;
@@ -35,9 +35,6 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
     /// <inheritdoc />
     public void InitializeTranslationRegistry(ITranslationRegistry registry) =>
         registry.RegisterCatalog(Catalogs);
-
-    /// <inheritdoc />
-    public IReadOnlyDictionary<string, string> GetTranslations() => Catalogs.GetTranslations();
 
     public Task<PluginConfigurationPage> CreatePageAsync(PluginConfigurationRequest request,
         CancellationToken cancellationToken = default)

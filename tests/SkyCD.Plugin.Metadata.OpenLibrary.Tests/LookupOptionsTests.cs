@@ -20,13 +20,13 @@ public sealed class LookupOptionsTests
     {
         var capability = new OpenLibraryMetadataPlugin(new StubFetcher(""));
 
-        await AssertPageAsync(capability, "plugins.metadata.openlibrary", capability.GetTranslations());
+        await AssertPageAsync(capability, "plugins.metadata.openlibrary");
     }
 
-    private static async Task AssertPageAsync(IPluginConfigurationCapability capability, string localizationNamespace,
-        IReadOnlyDictionary<string, string> catalogs)
+    private static async Task AssertPageAsync<TCapability>(TCapability capability, string localizationNamespace)
+        where TCapability : IPluginConfigurationCapability, ITranslationRegistryConsumer
     {
-        LocalizationService.Current.Register(localizationNamespace, new CatalogProvider(catalogs));
+        TranslationCatalogRegistration.Register(LocalizationService.Current, localizationNamespace, capability);
         var descriptor = Assert.Single(capability.Configurations);
         using var page = await capability.CreatePageAsync(new PluginConfigurationRequest
         {
@@ -37,7 +37,7 @@ public sealed class LookupOptionsTests
         window.UpdateLayout();
         try
         {
-            AssertPageTexts(window, localizationNamespace, catalogs);
+            AssertPageTexts(window, localizationNamespace, SettingsCatalogTests.RegisteredCatalog().GetCatalog("en")!);
         }
         finally
         {
@@ -46,10 +46,10 @@ public sealed class LookupOptionsTests
     }
 
     private static void AssertPageTexts(Window window, string localizationNamespace,
-        IReadOnlyDictionary<string, string> catalogs)
+        string englishCatalog)
     {
         var localization = LocalizationService.Current;
-        var keys = LeafKeys(catalogs["en"]);
+        var keys = LeafKeys(englishCatalog);
         Assert.Equal(5, keys.Length);
         foreach (var key in keys)
         {
@@ -99,8 +99,4 @@ public sealed class LookupOptionsTests
         return [.. keys];
     }
 
-    private sealed class CatalogProvider(IReadOnlyDictionary<string, string> catalogs) : ITranslationProvider
-    {
-        public IReadOnlyDictionary<string, string> GetTranslations() => catalogs;
-    }
 }

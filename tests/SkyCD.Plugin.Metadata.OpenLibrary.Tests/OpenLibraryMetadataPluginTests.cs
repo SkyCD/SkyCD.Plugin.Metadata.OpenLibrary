@@ -129,9 +129,10 @@ public sealed class OpenLibraryMetadataPluginTests
         var plugin = new OpenLibraryMetadataPlugin(new StubFetcher(""));
 
         Assert.Equal(["openlibrary"], plugin.Configurations.Select(static page => page.ConfigurationId));
-        Assert.Contains("network_use:", plugin.GetTranslations()["en"]);
-        Assert.Contains("network_use:", plugin.GetTranslations()["lt"]);
-        Assert.IsAssignableFrom<ILocalizationPluginCapability>(plugin);
+        var catalog = SettingsCatalogTests.RegisteredCatalog();
+        Assert.Contains("network_use:", catalog.GetCatalog("en"));
+        Assert.Contains("network_use:", catalog.GetCatalog("lt"));
+        Assert.IsAssignableFrom<ITranslationRegistryConsumer>(plugin);
     }
 
     private static string? Metadata(Assembly assembly, string key) =>
