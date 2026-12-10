@@ -69,9 +69,8 @@ public sealed class SettingsCatalogTests
 
     internal static EmbeddedTranslationCatalog RegisteredCatalog()
     {
-        var plugin = new OpenLibraryMetadataPlugin(new StubFetcher(""));
         var registry = new RecordingRegistry();
-        plugin.InitializeTranslationRegistry(registry);
+        _ = new OpenLibraryMetadataPlugin(new StubFetcher(""), registry: registry);
         return Assert.IsType<EmbeddedTranslationCatalog>(registry.Registered);
     }
 

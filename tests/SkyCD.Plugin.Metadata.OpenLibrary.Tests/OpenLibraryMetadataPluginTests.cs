@@ -117,7 +117,8 @@ public sealed class OpenLibraryMetadataPluginTests
         Assert.Equal(["skycd.metadata-media-lookup"], ReplacedPluginIds(assembly));
         Assert.Equal("50", Metadata(assembly, "SkyCD.Metadata.Priority"));
         var constructor = Assert.Single(typeof(OpenLibraryMetadataPlugin).GetConstructors());
-        Assert.Equal(typeof(IHttpClient), Assert.Single(constructor.GetParameters()).ParameterType);
+        Assert.Equal([typeof(IHttpClient), typeof(ITranslationRegistry)],
+            constructor.GetParameters().Select(parameter => parameter.ParameterType));
         var capability = new OpenLibraryMetadataPlugin(new StubFetcher(""));
         Assert.Equal("openlibrary", capability.SourceId);
         Assert.Contains("openlibrary.org", capability.KnownHosts);
@@ -132,7 +133,7 @@ public sealed class OpenLibraryMetadataPluginTests
         var catalog = SettingsCatalogTests.RegisteredCatalog();
         Assert.Contains("network_use:", catalog.GetCatalog("en"));
         Assert.Contains("network_use:", catalog.GetCatalog("lt"));
-        Assert.IsAssignableFrom<ITranslationRegistryConsumer>(plugin);
+
     }
 
     private static string? Metadata(Assembly assembly, string key) =>

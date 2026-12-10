@@ -23,10 +23,9 @@ public sealed class LookupOptionsTests
         await AssertPageAsync(capability, "plugins.metadata.openlibrary");
     }
 
-    private static async Task AssertPageAsync<TCapability>(TCapability capability, string localizationNamespace)
-        where TCapability : IPluginConfigurationCapability, ITranslationRegistryConsumer
+    private static async Task AssertPageAsync(IPluginConfigurationCapability capability, string localizationNamespace)
     {
-        TranslationCatalogRegistration.Register(LocalizationService.Current, localizationNamespace, capability);
+        TranslationCatalogRegistration.Register(LocalizationService.Current, localizationNamespace, [SettingsCatalogTests.RegisteredCatalog()]);
         var descriptor = Assert.Single(capability.Configurations);
         using var page = await capability.CreatePageAsync(new PluginConfigurationRequest
         {
