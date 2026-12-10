@@ -25,7 +25,7 @@ public sealed class LookupOptionsTests
 
     private static async Task AssertPageAsync(IPluginConfigurationCapability capability, string localizationNamespace)
     {
-        TranslationCatalogRegistration.Register(LocalizationService.Current, localizationNamespace, [SettingsCatalogTests.RegisteredCatalog()]);
+        LocalizationService.Current.Register(localizationNamespace, SettingsCatalogTests.RegisteredCatalog().GetCatalog);
         var descriptor = Assert.Single(capability.Configurations);
         using var page = await capability.CreatePageAsync(new PluginConfigurationRequest
         {
