@@ -5,3 +5,14 @@ window:
     required_metadata: An ebook lookup needs a valid ISBN, or both the title and the authors captured by the EBook plugin. A comic lookup needs the title and writer captured by the EComic plugin. Items scanned without that metadata are skipped and no request is sent.
     network_use: Only the ISBN, or the title and author, leaves this computer, and only to openlibrary.org. Requests are limited to one per second, and nothing is sent until a description pass requests online metadata.
     dependency: The EBook and EComic metadata plugins must be installed and enabled. SkyCD keeps this plugin disabled while either plugin is missing or disabled, so Open Library always runs after the ebook and comic metadata has been scanned.
+
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        open_library:
+          exceptions:
+            lookup_request_failed_exception: "The source could not complete the metadata lookup."
+            missing_book_identity_exception: "Missing ISBN or title and author."
+            missing_book_metadata_exception: "Missing book metadata."
+            no_unique_book_match_exception: "No unique book match."

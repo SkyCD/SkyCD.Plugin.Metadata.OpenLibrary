@@ -1,3 +1,4 @@
+using SkyCD.Plugin.Metadata.OpenLibrary.Exceptions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -60,25 +61,28 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target, IDictionary<string, object> properties,
         CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        string? sourceUrl = null;
         try
         {
             var query = TaggedMediaQuery.Parse(target.Kind == MetadataTargetKind.Text ? target.Value : null);
-            if (query is null) return MetadataGatheringResult.Failure(SourceId, null, "Missing book metadata.");
+            if (query is null) throw new MissingBookMetadataException();
             var isbn = TaggedMediaQuery.Isbn(query.Identifier);
             var authorsToMatch = query.Creator?.Split(';', StringSplitOptions.TrimEntries |
                 StringSplitOptions.RemoveEmptyEntries) ?? [];
             if (isbn is null && (string.IsNullOrWhiteSpace(query.Title) || authorsToMatch.Length == 0))
-                return MetadataGatheringResult.Failure(SourceId, null, "Missing ISBN or title and author.");
+                throw new MissingBookIdentityException();
 
             var search = isbn is not null
                 ? $"isbn={Uri.EscapeDataString(isbn)}"
                 : $"title={Uri.EscapeDataString(query.Title!)}&author={Uri.EscapeDataString(authorsToMatch[0])}";
             var url = new Uri($"https://openlibrary.org/search.json?{search}&fields=key,title,author_name,isbn&limit=20");
+            sourceUrl = url.AbsoluteUri;
             var json = await http.GetStringAsync(url, cancellationToken,
                 TimeSpan.FromSeconds(1)).ConfigureAwait(false);
             var response = JsonSerializer.Deserialize<BookSearchResponse>(json);
             if (response?.Documents is not { } rows || response.TotalIsExact == false || response.Total != rows.Length)
-                return MetadataGatheringResult.Failure(SourceId, null, "No unique book match.");
+                throw new NoUniqueBookMatchException(sourceUrl);
 
             var candidates = rows.OfType<BookDocument>()
                 .Where(row => isbn is not null
@@ -88,7 +92,7 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
                 .Where(row => row.Key?.StartsWith("/works/OL", StringComparison.Ordinal) == true)
                 .DistinctBy(row => row.Key).Take(2).ToArray();
             if (candidates.Length != 1 || candidates[0].Title is not { Length: > 0 } title)
-                return MetadataGatheringResult.Failure(SourceId, null, "No unique book match.");
+                throw new NoUniqueBookMatchException(sourceUrl);
 
             var book = candidates[0];
             properties["Title"] = title;
@@ -101,9 +105,9 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
         {
             throw;
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not MetadataLookupException)
         {
-            return MetadataGatheringResult.Failure(SourceId, null, exception.GetType().Name);
+            throw new LookupRequestFailedException(sourceUrl, exception);
         }
     }
 

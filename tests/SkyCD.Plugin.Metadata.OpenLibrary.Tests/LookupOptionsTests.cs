@@ -48,7 +48,8 @@ public sealed class LookupOptionsTests
         string englishCatalog)
     {
         var localization = LocalizationService.Current;
-        var keys = LeafKeys(englishCatalog);
+        var keys = LeafKeys(englishCatalog)
+            .Where(key => key.StartsWith("window.options.", System.StringComparison.Ordinal)).ToArray();
         Assert.Equal(5, keys.Length);
         foreach (var key in keys)
         {

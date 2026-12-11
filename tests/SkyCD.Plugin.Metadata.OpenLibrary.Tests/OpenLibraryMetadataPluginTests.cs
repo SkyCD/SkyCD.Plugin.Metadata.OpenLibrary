@@ -1,3 +1,4 @@
+using SkyCD.Plugin.Metadata.OpenLibrary.Exceptions;
 using System.Collections.Generic;
 using System;
 using System.Linq;
@@ -36,9 +37,12 @@ public sealed class OpenLibraryMetadataPluginTests
         var provider = new OpenLibraryMetadataPlugin(new StubFetcher($$"""{"numFound":{{hits}},"docs":[{{rows}}]}"""));
 
         var properties = new Dictionary<string, object>();
-        var result = await provider.GatherAsync(MetadataTarget.Text($$"""{"Identifier":"{{queryIsbn}}"}"""), properties, CancellationToken.None);
-
-        Assert.Equal(accepted, result.Succeeded);
+        Task<MetadataGatheringResult> LookupAsync() =>
+            provider.GatherAsync(MetadataTarget.Text($$"""{"Identifier":"{{queryIsbn}}"}"""), properties, CancellationToken.None);
+        if (accepted)
+            Assert.False((await LookupAsync()).Skipped);
+        else
+            await Assert.ThrowsAnyAsync<MetadataLookupException>(LookupAsync);
         if (accepted)
         {
             Assert.Equal(13, Assert.IsType<string>(properties["ISBN"]).Length);
@@ -56,9 +60,12 @@ public sealed class OpenLibraryMetadataPluginTests
         var provider = new OpenLibraryMetadataPlugin(new StubFetcher($$"""
             {"numFound":1,"docs":[{"key":"/works/OL2W","title":"Example","author_name":{{returnedAuthorsJson}}}]}
             """));
-        var result = await provider.GatherAsync(MetadataTarget.Text($$"""{"Title":"Example","Creator":"{{taggedAuthors}}"}"""), new Dictionary<string, object>(), CancellationToken.None);
-
-        Assert.Equal(accepted, result.Succeeded);
+        Task<MetadataGatheringResult> LookupAsync() =>
+            provider.GatherAsync(MetadataTarget.Text($$"""{"Title":"Example","Creator":"{{taggedAuthors}}"}"""), new Dictionary<string, object>(), CancellationToken.None);
+        if (accepted)
+            Assert.False((await LookupAsync()).Skipped);
+        else
+            await Assert.ThrowsAnyAsync<MetadataLookupException>(LookupAsync);
     }
 
     [Theory]
@@ -72,9 +79,13 @@ public sealed class OpenLibraryMetadataPluginTests
             ]}
             """));
 
-        var result = await provider.GatherAsync(MetadataTarget.Text("{\"Title\":\"Example\",\"Creator\":\"Alice\"}"), new Dictionary<string, object>(), CancellationToken.None);
+        Task<MetadataGatheringResult> lookup() =>
+            provider.GatherAsync(MetadataTarget.Text("{\"Title\":\"Example\",\"Creator\":\"Alice\"}"), new Dictionary<string, object>(), CancellationToken.None);
 
-        Assert.Equal(accepted, result.Succeeded);
+        if (accepted)
+            Assert.False((await lookup()).Skipped);
+        else
+            await Assert.ThrowsAsync<NoUniqueBookMatchException>(lookup);
     }
 
     [Fact]
@@ -82,10 +93,9 @@ public sealed class OpenLibraryMetadataPluginTests
     {
         var fetcher = new StubFetcher("""{"numFound":0,"docs":[]}""");
 
-        var result = await new OpenLibraryMetadataPlugin(fetcher).GatherAsync(
-            MetadataTarget.Text("""{"Title":"A Comic"}"""), new Dictionary<string, object>(), CancellationToken.None);
-
-        Assert.False(result.Succeeded);
+        var result = await Assert.ThrowsAsync<MissingBookIdentityException>(() =>
+            new OpenLibraryMetadataPlugin(fetcher).GatherAsync(
+            MetadataTarget.Text("""{"Title":"A Comic"}"""), new Dictionary<string, object>(), CancellationToken.None));
         Assert.Empty(fetcher.Requested);
     }
 
@@ -98,8 +108,10 @@ public sealed class OpenLibraryMetadataPluginTests
 
         Assert.Null(factory.MinimumRequestInterval);
 
-        await provider.GatherAsync(request, new Dictionary<string, object>(), CancellationToken.None);
-        await provider.GatherAsync(request, new Dictionary<string, object>(), CancellationToken.None);
+        await Assert.ThrowsAsync<NoUniqueBookMatchException>(() =>
+            provider.GatherAsync(request, new Dictionary<string, object>(), CancellationToken.None));
+        await Assert.ThrowsAsync<NoUniqueBookMatchException>(() =>
+            provider.GatherAsync(request, new Dictionary<string, object>(), CancellationToken.None));
 
         Assert.Equal(TimeSpan.FromSeconds(1), factory.MinimumRequestInterval);
         Assert.Equal(2, factory.Requested.Count);
