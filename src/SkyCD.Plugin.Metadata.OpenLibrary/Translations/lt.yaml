@@ -5,3 +5,14 @@ window:
     required_metadata: Elektroninės knygos paieškai reikia galiojančio ISBN arba elektroninių knygų papildinio užfiksuoto pavadinimo ir autorių. Komikso paieškai reikia komiksų papildinio užfiksuoto pavadinimo ir scenaristo. Elementai, nuskaityti be šių metaduomenų, praleidžiami ir užklausa nesiunčiama.
     network_use: Iš šio kompiuterio išsiunčiamas tik ISBN arba pavadinimas ir autorius, ir tik į openlibrary.org. Užklausų dažnis ribojamas iki vienos per sekundę, o duomenys nesiunčiami tol, kol aprašymo generavimas nepaprašo internetinių metaduomenų.
     dependency: Turi būti įdiegti ir įjungti elektroninių knygų bei komiksų metaduomenų papildiniai. „SkyCD“ laiko šį papildinį išjungtą, kol bent vieno jų nėra arba jis išjungtas, todėl „Open Library“ visada veikia po to, kai nuskaityti elektroninių knygų ir komiksų metaduomenys.
+
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        open_library:
+          exceptions:
+            lookup_request_failed_exception: "Šaltiniui nepavyko atlikti metaduomenų paieškos."
+            missing_book_identity_exception: "Trūksta ISBN arba pavadinimo ir autoriaus."
+            missing_book_metadata_exception: "Trūksta knygos metaduomenų."
+            no_unique_book_match_exception: "Nerasta vienintelė atitinkanti knyga."
