@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.Plugin.Metadata.OpenLibrary.Exceptions;
 using System;
 using System.Collections.Generic;
@@ -21,7 +22,7 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
     private const string Id = "openlibrary";
     private readonly IHttpClient http;
 
-    public OpenLibraryMetadataPlugin(IHttpClient http, ITranslationRegistry? registry = null)
+    public OpenLibraryMetadataPlugin(IHttpClient http, ITranslationService? registry = null)
     {
         this.http = http ?? throw new ArgumentNullException(nameof(http));
         registry?.RegisterCatalog(Catalogs);

@@ -13,7 +13,7 @@ public sealed class ExceptionCatalogTests
     public void RegistersAllTypedLookupFailures(string culture)
     {
         Assert.Single(typeof(OpenLibraryMetadataPlugin).GetConstructors());
-        var registry = new RecordingTranslationRegistry();
+        var registry = new RecordingTranslationService();
         _ = new OpenLibraryMetadataPlugin(new StubFetcher("{}"), registry);
 
         var catalog = Assert.IsType<EmbeddedTranslationCatalog>(registry.Catalog);
