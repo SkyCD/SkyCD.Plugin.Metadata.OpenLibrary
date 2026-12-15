@@ -1,16 +1,10 @@
 using System;
 using System.Linq;
-using System.Text.Json;
 
 namespace SkyCD.Plugin.Metadata.OpenLibrary.Models;
 
 internal sealed record TaggedMediaQuery(string? Identifier, string? Title, string? Creator)
 {
-    internal string Serialize() => JsonSerializer.Serialize(this);
-
-    internal static TaggedMediaQuery? Parse(string? query) =>
-        string.IsNullOrWhiteSpace(query) ? null : JsonSerializer.Deserialize<TaggedMediaQuery>(query);
-
     internal static string? Isbn(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;

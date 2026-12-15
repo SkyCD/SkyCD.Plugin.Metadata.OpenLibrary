@@ -1,3 +1,4 @@
+using SkyCD.SDK.Properties;
 using SkyCD.SDK.Services;
 using SkyCD.Plugin.Metadata.OpenLibrary.Exceptions;
 using System;
@@ -63,16 +64,31 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        string? ReadProperty(string key) =>
+            properties.TryGetValue(key, out var value) && value is string text && !string.IsNullOrWhiteSpace(text)
+                ? text.Trim()
+                : null;
+
         string? sourceUrl = null;
         try
         {
-            var query = TaggedMediaQuery.Parse(target.Kind == MetadataTargetKind.Text ? target.Value : null);
-            if (query is null) throw new MissingBookMetadataException();
+            var mimeType = ReadProperty(KnownPropertyKeys.MimeType)?.ToLowerInvariant();
+            var isBook = mimeType is "application/epub+zip" or "application/x-mobipocket-ebook"
+                or "application/vnd.amazon.ebook" or "application/x-fictionbook+xml";
+            var isComic = mimeType is "application/vnd.comicbook+zip" or "application/vnd.comicbook-rar"
+                or "application/vnd.comicbook" or "application/x-cbz" or "application/x-cbr" or "application/x-cb7";
+            if (!isBook && !isComic) return MetadataGatheringResult.Skip(SourceId);
+            var query = isBook
+                ? new TaggedMediaQuery(TaggedMediaQuery.Isbn(ReadProperty("ISBN")) ?? ReadProperty("Identifier"),
+                    ReadProperty(KnownPropertyKeys.Title), ReadProperty("Authors"))
+                : new TaggedMediaQuery(null, ReadProperty(KnownPropertyKeys.Title) ?? ReadProperty("Series"),
+                    ReadComicWriters(ReadProperty("Writer")));
             var isbn = TaggedMediaQuery.Isbn(query.Identifier);
             var authorsToMatch = query.Creator?.Split(';', StringSplitOptions.TrimEntries |
                 StringSplitOptions.RemoveEmptyEntries) ?? [];
-            if (isbn is null && (string.IsNullOrWhiteSpace(query.Title) || authorsToMatch.Length == 0))
-                throw new MissingBookIdentityException();
+            if (isbn is null && (query.Title is not { Length: > 0 and <= 512 } ||
+                query.Creator is not { Length: <= 512 } || authorsToMatch.Length == 0))
+                return MetadataGatheringResult.Skip(SourceId);
 
             var search = isbn is not null
                 ? $"isbn={Uri.EscapeDataString(isbn)}"
@@ -111,6 +127,10 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
             throw new LookupRequestFailedException(sourceUrl, exception);
         }
     }
+
+    private static string? ReadComicWriters(string? writers) => writers is null ? null :
+        string.Join("; ", writers.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase));
 
     private static bool SameAuthors(IEnumerable<string> returnedAuthors, IEnumerable<string> taggedAuthors)
     {

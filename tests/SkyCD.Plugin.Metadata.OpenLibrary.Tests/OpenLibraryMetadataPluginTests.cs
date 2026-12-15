@@ -37,16 +37,21 @@ public sealed class OpenLibraryMetadataPluginTests
         var rows = hits == 1 ? first : first + "," + second;
         var provider = new OpenLibraryMetadataPlugin(new StubFetcher($$"""{"numFound":{{hits}},"docs":[{{rows}}]}"""));
 
-        var properties = new Dictionary<string, object>();
+        var properties = BookProperties(identifier: queryIsbn);
         Task<MetadataGatheringResult> LookupAsync() =>
-            provider.GatherAsync(MetadataTarget.Text($$"""{"Identifier":"{{queryIsbn}}"}"""), properties, CancellationToken.None);
-        if (accepted)
-            Assert.False((await LookupAsync()).Skipped);
-        else
-            await Assert.ThrowsAnyAsync<MetadataLookupException>(LookupAsync);
-        if (accepted)
+            provider.GatherAsync(MetadataTarget.Text("fixture"), properties, CancellationToken.None);
+        if (queryIsbn == "0140328725")
         {
+            Assert.True((await LookupAsync()).Skipped);
+        }
+        else if (accepted)
+        {
+            Assert.False((await LookupAsync()).Skipped);
             Assert.Equal(13, Assert.IsType<string>(properties["ISBN"]).Length);
+        }
+        else
+        {
+            await Assert.ThrowsAnyAsync<MetadataLookupException>(LookupAsync);
         }
     }
 
@@ -62,7 +67,7 @@ public sealed class OpenLibraryMetadataPluginTests
             {"numFound":1,"docs":[{"key":"/works/OL2W","title":"Example","author_name":{{returnedAuthorsJson}}}]}
             """));
         Task<MetadataGatheringResult> LookupAsync() =>
-            provider.GatherAsync(MetadataTarget.Text($$"""{"Title":"Example","Creator":"{{taggedAuthors}}"}"""), new Dictionary<string, object>(), CancellationToken.None);
+            provider.GatherAsync(MetadataTarget.Text("fixture"), BookProperties("Example", taggedAuthors), CancellationToken.None);
         if (accepted)
             Assert.False((await LookupAsync()).Skipped);
         else
@@ -81,7 +86,7 @@ public sealed class OpenLibraryMetadataPluginTests
             """));
 
         Task<MetadataGatheringResult> lookup() =>
-            provider.GatherAsync(MetadataTarget.Text("{\"Title\":\"Example\",\"Creator\":\"Alice\"}"), new Dictionary<string, object>(), CancellationToken.None);
+            provider.GatherAsync(MetadataTarget.Text("fixture"), BookProperties("Example", "Alice"), CancellationToken.None);
 
         if (accepted)
             Assert.False((await lookup()).Skipped);
@@ -94,9 +99,9 @@ public sealed class OpenLibraryMetadataPluginTests
     {
         var fetcher = new StubFetcher("""{"numFound":0,"docs":[]}""");
 
-        var result = await Assert.ThrowsAsync<MissingBookIdentityException>(() =>
-            new OpenLibraryMetadataPlugin(fetcher).GatherAsync(
-            MetadataTarget.Text("""{"Title":"A Comic"}"""), new Dictionary<string, object>(), CancellationToken.None));
+        var result = await new OpenLibraryMetadataPlugin(fetcher).GatherAsync(
+            MetadataTarget.Text("fixture"), BookProperties("A Comic"), CancellationToken.None);
+        Assert.True(result.Skipped);
         Assert.Empty(fetcher.Requested);
     }
 
@@ -105,17 +110,38 @@ public sealed class OpenLibraryMetadataPluginTests
     {
         var factory = new StubFetcher("""{"numFound":0,"docs":[]}""");
         var provider = new OpenLibraryMetadataPlugin(factory);
-        var request = MetadataTarget.Text("""{"Identifier":"9780140328721"}""");
+        var request = MetadataTarget.Text("fixture");
 
         Assert.Null(factory.MinimumRequestInterval);
 
         await Assert.ThrowsAsync<NoUniqueBookMatchException>(() =>
-            provider.GatherAsync(request, new Dictionary<string, object>(), CancellationToken.None));
+            provider.GatherAsync(request, BookProperties(identifier: "9780140328721"), CancellationToken.None));
         await Assert.ThrowsAsync<NoUniqueBookMatchException>(() =>
-            provider.GatherAsync(request, new Dictionary<string, object>(), CancellationToken.None));
+            provider.GatherAsync(request, BookProperties(identifier: "9780140328721"), CancellationToken.None));
 
         Assert.Equal(TimeSpan.FromSeconds(1), factory.MinimumRequestInterval);
         Assert.Equal(2, factory.Requested.Count);
+    }
+
+    [Theory]
+    [InlineData("application/epub+zip", true)]
+    [InlineData("application/pdf", false)]
+    public async Task CatalogLookupUsesTheIdentifierOnlyForSupportedBooks(string mimeType, bool shouldMatch)
+    {
+        var fetcher = new StubFetcher("""
+            {"numFound":1,"docs":[{"key":"/works/OL1W","title":"Book","isbn":["9780140328721"]}]}
+            """);
+        var plugin = new OpenLibraryMetadataPlugin(fetcher);
+        var properties = new Dictionary<string, object>
+        {
+            ["mimetype"] = mimeType,
+            ["Identifier"] = "9780140328721"
+        };
+
+        var result = await plugin.GatherAsync(MetadataTarget.Text("Unused filename"), properties, CancellationToken.None);
+
+        Assert.Equal(!shouldMatch, result.Skipped);
+        Assert.Equal(shouldMatch ? 1 : 0, fetcher.Requested.Count);
     }
 
     [Fact]
@@ -147,6 +173,16 @@ public sealed class OpenLibraryMetadataPluginTests
         Assert.Contains("network_use:", catalog.GetCatalog("en"));
         Assert.Contains("network_use:", catalog.GetCatalog("lt"));
 
+    }
+
+    private static Dictionary<string, object> BookProperties(string? title = null, string? authors = null,
+        string? identifier = null)
+    {
+        var properties = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase) { ["mimetype"] = "application/epub+zip" };
+        if (title is not null) properties["Title"] = title;
+        if (authors is not null) properties["Authors"] = authors;
+        if (identifier is not null) properties["Identifier"] = identifier;
+        return properties;
     }
 
     private static string? Metadata(Assembly assembly, string key) =>
