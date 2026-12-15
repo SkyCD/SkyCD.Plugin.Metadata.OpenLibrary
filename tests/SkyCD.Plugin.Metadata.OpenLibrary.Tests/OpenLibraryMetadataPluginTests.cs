@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.Plugin.Metadata.OpenLibrary.Exceptions;
 using System.Collections.Generic;
 using System;
@@ -8,7 +9,7 @@ using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Networking;
-using SkyCD.SDK.Lifecycle;
+using SkyCD.SDK.Attributes;
 using SkyCD.SDK.Localization;
 using SkyCD.Testing;
 using Xunit;
@@ -121,15 +122,15 @@ public sealed class OpenLibraryMetadataPluginTests
     public void IsDiscoveredAsAReplacementThatWaitsForBothBookScanners()
     {
         var assembly = typeof(OpenLibraryMetadataPlugin).Assembly;
-        var metadata = PluginAssemblyMetadata.Inspect(assembly);
+        var pluginId = assembly.GetCustomAttribute<PluginIdAttribute>();
 
-        Assert.Equal("skycd.metadata-openlibrary", metadata.Id);
+        Assert.Equal("skycd.metadata-openlibrary", pluginId?.Id);
         Assert.Equal(["SkyCD.Plugin.EBook", "SkyCD.Plugin.EComic"],
             assembly.GetCustomAttributes<RequiredPluginAttribute>().Select(attribute => attribute.PluginId).Order());
         Assert.Equal(["skycd.metadata-media-lookup"], ReplacedPluginIds(assembly));
         Assert.Equal("50", Metadata(assembly, "SkyCD.Metadata.Priority"));
         var constructor = Assert.Single(typeof(OpenLibraryMetadataPlugin).GetConstructors());
-        Assert.Equal([typeof(IHttpClient), typeof(ITranslationRegistry)],
+        Assert.Equal([typeof(IHttpClient), typeof(ITranslationService)],
             constructor.GetParameters().Select(parameter => parameter.ParameterType));
         var capability = new OpenLibraryMetadataPlugin(new StubFetcher(""));
         Assert.Equal("openlibrary", capability.SourceId);
