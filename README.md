@@ -95,7 +95,3 @@ enabled.
   `dotnet test tests/SkyCD.Plugin.Metadata.OpenLibrary.Tests -c Release --no-build`.
 - Releases: bump `<Version>` in the project file, merge, then tag the commit as `v<version>`. GitHub
   Actions packs the plugin, publishes it to GitHub Packages and attaches the `.nupkg` to the release.
-
-## License
-
-[ISC](LICENSE).
