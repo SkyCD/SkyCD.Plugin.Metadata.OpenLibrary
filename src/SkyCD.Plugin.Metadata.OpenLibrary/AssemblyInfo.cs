@@ -6,4 +6,4 @@ using SkyCD.SDK.Attributes;
 [assembly: RequiredPlugin("SkyCD.Plugin.EComic")]
 [assembly: AssemblyMetadata("SkyCD.Metadata.Priority", "50")]
 [assembly: AssemblyMetadata("SkyCD.Plugin.Replaces", "skycd.metadata-media-lookup")]
-[assembly: MinHostVersion("3.0.3")]
+[assembly: MinHostVersion("3.0.0")]
