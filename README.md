@@ -86,7 +86,7 @@ enabled.
 
 - Report bugs and request features through [GitHub Issues](https://github.com/SkyCD/SkyCD.Plugin.Metadata.OpenLibrary/issues).
 - To add a feature, fork the repository and open a pull request against `main`.
-- Development setup: .NET 10; the plugin builds against the host-supplied `SkyCD.UI` assembly, so a
+- Development setup: the current .NET SDK; the plugin builds against the host-supplied `SkyCD.UI` assembly, so a
   [SkyCD](https://github.com/SkyCD/SkyCD) checkout at `main` is needed under `.host/SkyCD` (or point
   the MSBuild property `SkyCDHostRoot` at that checkout). Restore requires access to the SkyCD GitHub
   Packages feed with `read:packages` rights.
