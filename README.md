@@ -9,8 +9,9 @@
 Gives the ebooks and comics in your SkyCD catalog proper book details by asking
 [Open Library](https://openlibrary.org), the free book catalogue, for the matching work. A file that
 was scanned with little more than a file name comes back with a clean title, the full list of authors
-and a valid ISBN, which makes searching, sorting and grouping far more useful. Only the ISBN — or the
-title and the first author — leaves your computer, and only as a search request to openlibrary.org.
+and a valid ISBN (the identifier number printed on the book), which makes searching, sorting and
+grouping far more useful. Only the ISBN, or the title and the first author, leaves your computer, and
+only as a search request to openlibrary.org.
 When a work cannot be matched with confidence, or the site cannot be reached, the file is left exactly
 as it was and you can still type the details yourself.
 
@@ -19,9 +20,9 @@ as it was and you can still type the details yourself.
 This plugin does not open ebook or comic files itself; it works on the details other plugins already
 read from them:
 
-- **eBook Metadata and Covers** — reads the ISBN, or the title and authors, out of EPUB, MOBI and
+- **eBook Metadata and Covers**: reads the ISBN, or the title and authors, out of EPUB, MOBI and
   similar ebooks.
-- **eComic Metadata and Covers** — reads the series or title and the writer out of CBZ/CBR comics.
+- **eComic Metadata and Covers**: reads the series or title and the writer out of CBZ/CBR comics.
 
 SkyCD keeps Open Library turned off while either of those plugins is missing or disabled, so the book
 lookup always runs after the ebook and comic details have been read.
@@ -62,7 +63,7 @@ Published releases also feed the marketplace:
    A comic matched by title and writer, for example *Sandman* by *Neil Gaiman*, is filled the same way.
 4. Step through the wizard: files that were filled no longer ask for those fields, and the rest are
    offered as empty inputs you can complete by hand. Closing the wizard saves what you entered.
-5. Read the result back in the file's details — the title, authors and ISBN are ordinary catalog
+5. Read the result back in the file's details. The title, authors and ISBN are ordinary catalog
    properties, so they can be shown as columns and searched like any other field.
 
 ### When nothing happens
