@@ -4,6 +4,7 @@ using SkyCD.Plugin.Metadata.OpenLibrary.Exceptions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Globalization;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,6 +22,9 @@ namespace SkyCD.Plugin.Metadata.OpenLibrary;
 public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfigurationCapability
 {
     private const string Id = "openlibrary";
+    private const int MaxDescriptionLength = 2000;
+    private const int MaxListItems = 20;
+    private const int MaxListLength = 1000;
     private readonly IHttpClient http;
 
     public OpenLibraryMetadataPlugin(IHttpClient http, ITranslationService? registry = null)
@@ -93,7 +97,7 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
             var search = isbn is not null
                 ? $"isbn={Uri.EscapeDataString(isbn)}"
                 : $"title={Uri.EscapeDataString(query.Title!)}&author={Uri.EscapeDataString(authorsToMatch[0])}";
-            var url = new Uri($"https://openlibrary.org/search.json?{search}&fields=key,title,author_name,isbn&limit=20");
+            var url = new Uri($"https://openlibrary.org/search.json?{search}&fields=key,title,author_name,isbn,first_publish_year,subject,publisher,language,number_of_pages_median,cover_i,series&limit=20");
             sourceUrl = url.AbsoluteUri;
             var json = await http.GetStringAsync(url, cancellationToken,
                 TimeSpan.FromSeconds(1)).ConfigureAwait(false);
@@ -116,6 +120,7 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
             var authors = string.Join("; ", (book.Authors ?? []).OfType<string>());
             if (authors.Length > 0) properties["Authors"] = authors;
             if (isbn is not null) properties["ISBN"] = isbn;
+            await WriteEnrichmentAsync(properties, book, cancellationToken).ConfigureAwait(false);
             return MetadataGatheringResult.Success(SourceId, "https://openlibrary.org" + book.Key);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -126,6 +131,120 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
         {
             throw new LookupRequestFailedException(sourceUrl, exception);
         }
+    }
+
+    private async Task WriteEnrichmentAsync(IDictionary<string, object> properties, BookDocument book,
+        CancellationToken cancellationToken)
+    {
+        var workJson = await TryFetchWorkAsync(book.Key, cancellationToken).ConfigureAwait(false);
+        BookWorkDocument work;
+        try
+        {
+            work = workJson is null ? new BookWorkDocument() : BookWorkDocument.Parse(workJson);
+        }
+        catch (JsonException)
+        {
+            work = new BookWorkDocument();
+        }
+
+        AddText(properties, "Plot", work.Description, MaxDescriptionLength);
+        var year = BookWorkDocument.YearFrom(work.FirstPublishDate) ??
+            (book.FirstPublishYear is > 0 ? book.FirstPublishYear.Value.ToString(CultureInfo.InvariantCulture) : null);
+        AddText(properties, "Year", year, 16);
+        AddText(properties, "Genre", JoinBounded(PickList(work.Subjects, book.Subjects), "|"), MaxListLength);
+        AddText(properties, "Publisher", JoinBounded(PickList(work.Publishers, book.Publishers), "; "), MaxListLength);
+        AddText(properties, "Language", JoinBounded(PickList(work.Languages, book.Languages), "; "), MaxListLength);
+        AddText(properties, "Series", JoinBounded(PickList(work.Series, book.Series), "; "), MaxListLength);
+        if (book.PageCount is > 0)
+        {
+            properties["PageCount"] = (long)book.PageCount.Value;
+        }
+
+        long? coverId = null;
+        if (work.Covers.Count > 0)
+        {
+            coverId = work.Covers[0];
+        }
+        else if (book.CoverId is > 0)
+        {
+            coverId = book.CoverId.Value;
+        }
+
+        if (coverId is { } id)
+        {
+            properties["Image"] = FormattableString.Invariant($"https://covers.openlibrary.org/b/id/{id}-L.jpg");
+        }
+    }
+
+    private static IEnumerable<string?>? PickList(IReadOnlyList<string> primary, IEnumerable<string?>? fallback) =>
+        primary.Count > 0 ? primary : fallback;
+
+    private async Task<string?> TryFetchWorkAsync(string? key, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(key) || !key.StartsWith("/works/", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        try
+        {
+            return await http.GetStringAsync(new Uri("https://openlibrary.org" + key + ".json"), cancellationToken,
+                TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static void AddText(IDictionary<string, object> properties, string key, string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        var text = value.Trim();
+        properties[key] = text.Length > maxLength ? text[..maxLength].TrimEnd() : text;
+    }
+
+    private static string? JoinBounded(IEnumerable<string?>? values, string separator)
+    {
+        if (values is null)
+        {
+            return null;
+        }
+
+        var kept = new List<string>();
+        var length = 0;
+        foreach (var value in values)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                continue;
+            }
+
+            var item = value.Trim();
+            if (kept.Contains(item, StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var extra = (kept.Count == 0 ? 0 : separator.Length) + item.Length;
+            if (kept.Count >= MaxListItems || length + extra > MaxListLength)
+            {
+                break;
+            }
+
+            kept.Add(item);
+            length += extra;
+        }
+
+        return kept.Count == 0 ? null : string.Join(separator, kept);
     }
 
     private static string? ReadComicWriters(string? writers) => writers is null ? null :

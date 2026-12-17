@@ -61,6 +61,13 @@ Published releases also feed the marketplace:
    For an EPUB carrying ISBN `9780140328721` it finds a single work and SkyCD writes the title
    *Fantastic Mr. Fox*, the authors *Roald Dahl* and the ISBN `9780140328721` onto the catalog entry.
    A comic matched by title and writer, for example *Sandman* by *Neil Gaiman*, is filled the same way.
+   Once a single work is confirmed, the plugin reads that work's public JSON record and adds only the
+   facts it carries, bounded to 2000 characters for the description, 20 entries and 1000 characters
+   per list field: `Plot` (description), `Year` (first publish year), `Genre` (subjects separated by
+   `|`), `Publisher`, `Language`, `Series`, `PageCount` (the search result's median page count, as a
+   number) and `Image` (the Open Library cover URL, for example
+   `https://covers.openlibrary.org/b/id/6498519-L.jpg`). `Image` is URL-only: the plugin does not
+   fetch arbitrary cover resources, and the same host retains only the URL as a property.
 4. Step through the wizard: files that were filled no longer ask for those fields, and the rest are
    offered as empty inputs you can complete by hand. Closing the wizard saves what you entered.
 5. Read the result back in the file's details. The title, authors and ISBN are ordinary catalog
@@ -73,14 +80,17 @@ Published releases also feed the marketplace:
 - More than one work matches, or the authors do not match the tagged ones exactly: the lookup is
   declined as "no unique book match" so a wrong title is never written.
 - openlibrary.org is unreachable, slow or offline: only that file's lookup fails, the remaining fields
-  are still offered for manual entry, and the catalog keeps the details it already had.
+  are still offered for manual entry, and the catalog keeps the details it already had. If the search
+  itself succeeds but the work-record request fails or returns malformed data, the already matched
+  title, authors and ISBN are still kept and no enrichment fields are written.
 
 ## Configuration
 
 **Options → Plugins → Open Library** has no settings to change. The page is a summary of what the
 plugin does with your data: which media it covers, which metadata it needs from the ebook and comic
-plugins, exactly what is sent over the network and to whom, and why the two required plugins must stay
-enabled.
+plugins, exactly what is sent over the network and to whom (including the second work-record request
+after a unique match, and that the cover is stored as a URL without fetching the image), and why the
+two required plugins must stay enabled.
 
 ## Contributing
 
