@@ -128,9 +128,9 @@ public sealed class OpenLibraryMetadataPluginTests
     [InlineData("application/pdf", false)]
     public async Task CatalogLookupUsesTheIdentifierOnlyForSupportedBooks(string mimeType, bool shouldMatch)
     {
-        var fetcher = new StubFetcher("""
-            {"numFound":1,"docs":[{"key":"/works/OL1W","title":"Book","isbn":["9780140328721"]}]}
-            """);
+        var fetcher = new StubFetcher(url => url.Contains("/works/", StringComparison.Ordinal)
+            ? """{"key":"/works/OL1W"}"""
+            : """{"numFound":1,"docs":[{"key":"/works/OL1W","title":"Book","isbn":["9780140328721"]}]}""");
         var plugin = new OpenLibraryMetadataPlugin(fetcher);
         var properties = new Dictionary<string, object>
         {
@@ -141,7 +141,7 @@ public sealed class OpenLibraryMetadataPluginTests
         var result = await plugin.GatherAsync(MetadataTarget.Text("Unused filename"), properties, CancellationToken.None);
 
         Assert.Equal(!shouldMatch, result.Skipped);
-        Assert.Equal(shouldMatch ? 1 : 0, fetcher.Requested.Count);
+        Assert.Equal(shouldMatch ? 2 : 0, fetcher.Requested.Count);
     }
 
     [Fact]
@@ -173,6 +173,146 @@ public sealed class OpenLibraryMetadataPluginTests
         Assert.Contains("network_use:", catalog.GetCatalog("en"));
         Assert.Contains("network_use:", catalog.GetCatalog("lt"));
 
+    }
+
+    [Fact]
+    public async Task EnrichesTheSelectedWorkWithBoundedFieldsAndCoverUrl()
+    {
+        const string search = """
+            {"numFound":1,"numFoundExact":true,"docs":[{
+              "key":"/works/OL1W","title":"Example","author_name":["Alice"],"isbn":["9780140328721"],
+              "first_publish_year":1970,"subject":["Search Subject"],"publisher":["Search Press"],
+              "language":["eng"],"number_of_pages_median":88,"cover_i":777,"series":["Search Series"]
+            }]}
+            """;
+        const string work = """
+            {
+              "description":{"type":"/type/text","value":"A rich description."},
+              "first_publish_date":"May 1960",
+              "subjects":["Fiction","Adventure"],
+              "publishers":["Work Press"],
+              "languages":[{"key":"/languages/eng"}],
+              "covers":[-1,6498519],
+              "series":["Work Series"]
+            }
+            """;
+        var fetcher = new StubFetcher(url => url.Contains("/works/", StringComparison.Ordinal) ? work : search);
+        var properties = BookProperties(identifier: "9780140328721");
+
+        var result = await new OpenLibraryMetadataPlugin(fetcher).GatherAsync(
+            MetadataTarget.Text("fixture"), properties, CancellationToken.None);
+
+        Assert.False(result.Skipped);
+        Assert.Equal("Example", properties["Title"]);
+        Assert.Equal("Alice", properties["Authors"]);
+        Assert.Equal("9780140328721", properties["ISBN"]);
+        Assert.Equal("A rich description.", properties["Plot"]);
+        Assert.Equal("1960", properties["Year"]);
+        Assert.Equal("Fiction|Adventure", properties["Genre"]);
+        Assert.Equal("Work Press", properties["Publisher"]);
+        Assert.Equal("eng", properties["Language"]);
+        Assert.Equal("Work Series", properties["Series"]);
+        Assert.Equal(88L, properties["PageCount"]);
+        Assert.Equal("https://covers.openlibrary.org/b/id/6498519-L.jpg", properties["Image"]);
+        Assert.Equal(2, fetcher.Requested.Count);
+        Assert.EndsWith("/works/OL1W.json", fetcher.Requested[1]);
+        Assert.Equal(TimeSpan.FromSeconds(1), fetcher.MinimumRequestInterval);
+    }
+
+    [Fact]
+    public async Task MissingOptionalWorkFieldsLeaveBaseFactsOnly()
+    {
+        var fetcher = new StubFetcher(url => url.Contains("/works/", StringComparison.Ordinal)
+            ? """{"key":"/works/OL1W"}"""
+            : """{"numFound":1,"numFoundExact":true,"docs":[{"key":"/works/OL1W","title":"Example","author_name":["Alice"],"isbn":["9780140328721"]}]}""");
+        var properties = BookProperties(identifier: "9780140328721");
+
+        var result = await new OpenLibraryMetadataPlugin(fetcher).GatherAsync(
+            MetadataTarget.Text("fixture"), properties, CancellationToken.None);
+
+        Assert.False(result.Skipped);
+        Assert.Equal("Example", properties["Title"]);
+        Assert.Equal("Alice", properties["Authors"]);
+        Assert.Equal("9780140328721", properties["ISBN"]);
+        Assert.DoesNotContain("Plot", properties.Keys);
+        Assert.DoesNotContain("Year", properties.Keys);
+        Assert.DoesNotContain("Genre", properties.Keys);
+        Assert.DoesNotContain("Image", properties.Keys);
+    }
+
+    [Fact]
+    public async Task AmbiguousMatchMakesNoWorkRequest()
+    {
+        const string body = """
+            {"numFound":2,"numFoundExact":true,"docs":[
+              {"key":"/works/OL1W","title":"Example","author_name":["Alice"],"isbn":["9780140328721"]},
+              {"key":"/works/OL2W","title":"Example","author_name":["Alice"],"isbn":["9780140328721"]}
+            ]}
+            """;
+        var fetcher = new StubFetcher(body);
+
+        await Assert.ThrowsAsync<NoUniqueBookMatchException>(() =>
+            new OpenLibraryMetadataPlugin(fetcher).GatherAsync(
+                MetadataTarget.Text("fixture"), BookProperties(identifier: "9780140328721"), CancellationToken.None));
+
+        Assert.Single(fetcher.Requested);
+        Assert.Contains("search.json", fetcher.Requested[0]);
+    }
+
+    [Fact]
+    public async Task WorkLookupFailureKeepsBaseFacts()
+    {
+        var fetcher = new StubFetcher(url => url.Contains("/works/", StringComparison.Ordinal)
+            ? null
+            : """{"numFound":1,"numFoundExact":true,"docs":[{"key":"/works/OL1W","title":"Example","author_name":["Alice"],"isbn":["9780140328721"]}]}""");
+        var properties = BookProperties(identifier: "9780140328721");
+
+        var result = await new OpenLibraryMetadataPlugin(fetcher).GatherAsync(
+            MetadataTarget.Text("fixture"), properties, CancellationToken.None);
+
+        Assert.False(result.Skipped);
+        Assert.Equal("Example", properties["Title"]);
+        Assert.Equal("9780140328721", properties["ISBN"]);
+        Assert.DoesNotContain("Plot", properties.Keys);
+    }
+
+    [Fact]
+    public async Task MalformedWorkPayloadKeepsBaseFacts()
+    {
+        var fetcher = new StubFetcher(url => url.Contains("/works/", StringComparison.Ordinal)
+            ? "<html>not json</html>"
+            : """{"numFound":1,"numFoundExact":true,"docs":[{"key":"/works/OL1W","title":"Example","author_name":["Alice"],"isbn":["9780140328721"]}]}""");
+        var properties = BookProperties(identifier: "9780140328721");
+
+        var result = await new OpenLibraryMetadataPlugin(fetcher).GatherAsync(
+            MetadataTarget.Text("fixture"), properties, CancellationToken.None);
+
+        Assert.False(result.Skipped);
+        Assert.Equal("Example", properties["Title"]);
+        Assert.DoesNotContain("Plot", properties.Keys);
+    }
+
+    [Fact]
+    public async Task EnrichmentCapsDescriptionAndListFields()
+    {
+        var description = new string('d', 2500);
+        var subjects = string.Join(",", Enumerable.Range(1, 25).Select(index => $"\"Subject {index}\""));
+        var search = $$"""
+            {"numFound":1,"numFoundExact":true,"docs":[{"key":"/works/OL1W","title":"Example","author_name":["Alice"],"isbn":["9780140328721"]}]}
+            """;
+        var work = $$"""
+            {"description":"{{description}}","subjects":[{{subjects}}]}
+            """;
+        var fetcher = new StubFetcher(url => url.Contains("/works/", StringComparison.Ordinal) ? work : search);
+        var properties = BookProperties(identifier: "9780140328721");
+
+        await new OpenLibraryMetadataPlugin(fetcher).GatherAsync(
+            MetadataTarget.Text("fixture"), properties, CancellationToken.None);
+
+        Assert.Equal(2000, Assert.IsType<string>(properties["Plot"]).Length);
+        var genre = Assert.IsType<string>(properties["Genre"]);
+        Assert.Equal(20, genre.Split('|').Length);
+        Assert.DoesNotContain("Subject 21", genre);
     }
 
     private static Dictionary<string, object> BookProperties(string? title = null, string? authors = null,
