@@ -64,8 +64,8 @@ Published releases also feed the marketplace:
    Once a single work is confirmed, the plugin reads that work's public JSON record and adds only the
    facts it carries, bounded to 2000 characters for the description, 20 entries and 1000 characters
    per list field: `Plot` (description), `Year` (first publish year), `Genre` (subjects separated by
-   `|`), `Publisher`, `Language`, `Series`, `PageCount` (the search result's median page count, as a
-   number) and `Image` (the Open Library cover URL, for example
+   a vertical bar), `Publisher`, `Language`, `Series`, `PageCount` (the search result's median
+   page count, as a number) and `Image` (the Open Library cover URL, for example
    `https://covers.openlibrary.org/b/id/6498519-L.jpg`). `Image` is URL-only: the plugin does not
    fetch arbitrary cover resources, and the same host retains only the URL as a property.
 4. Step through the wizard: files that were filled no longer ask for those fields, and the rest are
