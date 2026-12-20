@@ -4,12 +4,12 @@ using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Networking;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Metadata.OpenLibrary.Tests;
 
 /// <summary>A canned web fetcher: it records requested URLs and returns fixed bodies or raises failures.</summary>
-internal sealed class StubFetcher : IHttpClient
+internal sealed class StubFetcher : IHttpClientService
 {
     private readonly Func<string, string?> handler;
 
