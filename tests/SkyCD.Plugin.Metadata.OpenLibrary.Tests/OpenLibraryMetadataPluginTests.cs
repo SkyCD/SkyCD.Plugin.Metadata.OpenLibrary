@@ -8,7 +8,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Attributes;
 using SkyCD.SDK.Localization;
 using SkyCD.Testing;
@@ -156,7 +155,7 @@ public sealed class OpenLibraryMetadataPluginTests
         Assert.Equal(["skycd.metadata-media-lookup"], ReplacedPluginIds(assembly));
         Assert.Equal("50", Metadata(assembly, "SkyCD.Metadata.Priority"));
         var constructor = Assert.Single(typeof(OpenLibraryMetadataPlugin).GetConstructors());
-        Assert.Equal([typeof(IHttpClient), typeof(ITranslationService), typeof(IUserInterfaceService)],
+        Assert.Equal([typeof(IHttpClientService), typeof(ITranslationService), typeof(IUserInterfaceService)],
             constructor.GetParameters().Select(parameter => parameter.ParameterType));
         var capability = new OpenLibraryMetadataPlugin(new StubFetcher(""));
         Assert.Equal("openlibrary", capability.SourceId);

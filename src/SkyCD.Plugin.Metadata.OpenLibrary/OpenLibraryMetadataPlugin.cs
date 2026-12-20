@@ -14,7 +14,6 @@ using SkyCD.Plugin.Metadata.OpenLibrary.Parsing;
 using SkyCD.Plugin.Metadata.OpenLibrary.Views;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Localization;
 
 namespace SkyCD.Plugin.Metadata.OpenLibrary;
@@ -25,9 +24,9 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
     private const int MaxDescriptionLength = 2000;
     private const int MaxListItems = 20;
     private const int MaxListLength = 1000;
-    private readonly IHttpClient http;
+    private readonly IHttpClientService http;
 
-    public OpenLibraryMetadataPlugin(IHttpClient http, ITranslationService? registry = null, IUserInterfaceService? userInterface = null)
+    public OpenLibraryMetadataPlugin(IHttpClientService http, ITranslationService? registry = null, IUserInterfaceService? userInterface = null)
     {
         this.http = http ?? throw new ArgumentNullException(nameof(http));
         registry?.RegisterCatalog(Catalogs);
