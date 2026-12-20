@@ -27,42 +27,20 @@ public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfig
     private const int MaxListLength = 1000;
     private readonly IHttpClient http;
 
-    public OpenLibraryMetadataPlugin(IHttpClient http, ITranslationService? registry = null)
+    public OpenLibraryMetadataPlugin(IHttpClient http, ITranslationService? registry = null, IUserInterfaceService? userInterface = null)
     {
         this.http = http ?? throw new ArgumentNullException(nameof(http));
         registry?.RegisterCatalog(Catalogs);
+        ConfigurationPages = new Dictionary<string, IPluginConfigurationPage> { [Id] = new OpenLibraryOptionsPage(userInterface) };
     }
 
     public string SourceId => Id;
     public string DisplayName => "Open Library";
     public IReadOnlyList<string> KnownHosts => ["openlibrary.org"];
-    public IReadOnlyList<PluginConfigurationDescriptor> Configurations => [new(Id, DisplayName)];
+    public IReadOnlyDictionary<string, IPluginConfigurationPage> ConfigurationPages { get; }
 
     private static readonly EmbeddedTranslationCatalog Catalogs =
         new(typeof(OpenLibraryMetadataPlugin).Assembly, "SkyCD.Plugin.Metadata.OpenLibrary.Translations.");
-
-    public Task<PluginConfigurationPage> CreatePageAsync(PluginConfigurationRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (!string.Equals(request.ConfigurationId, Id, StringComparison.Ordinal))
-        {
-            throw new ArgumentException("Unknown Open Library configuration page.", nameof(request));
-        }
-
-        return Task.FromResult(new PluginConfigurationPage(
-            () => new OpenLibrarySettingsView(),
-            token =>
-            {
-                token.ThrowIfCancellationRequested();
-                return Task.FromResult(new PluginConfigurationResult
-                {
-                    Success = true,
-                    Settings = request.CurrentSettings
-                });
-            }));
-    }
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target, IDictionary<string, object> properties,
         CancellationToken cancellationToken)
