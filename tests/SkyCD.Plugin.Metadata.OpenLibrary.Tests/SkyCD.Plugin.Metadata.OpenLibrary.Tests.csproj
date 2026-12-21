@@ -14,10 +14,10 @@
         <PackageReference Include="Avalonia.Themes.Simple" Version="12.1.6" />
         <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" />
-        <PackageReference Include="SkyCD.Testing" Version="[3.0.0-alpha.4]" />
+        <PackageReference Include="SkyCD.Testing" Version="[3.0.0-alpha.10]" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="../../src/SkyCD.Plugin.Metadata.OpenLibrary/SkyCD.Plugin.Metadata.OpenLibrary.csproj" />
-        <PackageReference Include="SkyCD.UI.Localization" Version="[0.1.0-alpha.5]" />
+        <PackageReference Include="SkyCD.UI.Localization" Version="[0.1.0-alpha.6]" />
     </ItemGroup>
 </Project>

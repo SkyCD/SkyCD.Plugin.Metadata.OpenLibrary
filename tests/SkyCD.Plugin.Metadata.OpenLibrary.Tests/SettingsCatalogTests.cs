@@ -1,10 +1,9 @@
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using SkyCD.Plugin.Metadata.OpenLibrary.Configuration;
-using SkyCD.SDK.Localization;
 using Xunit;
 using YamlDotNet.Serialization;
 
@@ -80,7 +79,7 @@ public sealed class SettingsCatalogTests
         public EmbeddedTranslationCatalog? Registered { get; private set; }
 
         public void RegisterCatalog(EmbeddedTranslationCatalog catalog) => Registered = catalog;
-        public System.Collections.Generic.IReadOnlyList<SkyCD.SDK.Capabilities.AutoTranslation.ConfiguredAutomaticTranslator>
+        public System.Collections.Generic.IReadOnlyList<SkyCD.SDK.Localization.AutomaticTranslation.ConfiguredAutomaticTranslator>
             ConfiguredAutomaticTranslators => [];
 
         public System.Threading.Tasks.Task<string> DoAutomaticTranslatationAsync(string serviceId, string text,

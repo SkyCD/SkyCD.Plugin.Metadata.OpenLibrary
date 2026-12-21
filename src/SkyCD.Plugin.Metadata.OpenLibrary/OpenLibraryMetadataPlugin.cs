@@ -1,5 +1,7 @@
-using SkyCD.SDK.Properties;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Database.Catalog.Properties;
+using SkyCD.SDK.Localization;
+using SkyCD.SDK.Networking;
+using SkyCD.SDK.UI;
 using SkyCD.Plugin.Metadata.OpenLibrary.Exceptions;
 using System;
 using System.Collections.Generic;
@@ -12,13 +14,12 @@ using SkyCD.Plugin.Metadata.OpenLibrary.Configuration;
 using SkyCD.Plugin.Metadata.OpenLibrary.Models;
 using SkyCD.Plugin.Metadata.OpenLibrary.Parsing;
 using SkyCD.Plugin.Metadata.OpenLibrary.Views;
-using SkyCD.SDK.Capabilities.Configuration;
-using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Localization;
+using SkyCD.SDK.UI.Configuration;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 
 namespace SkyCD.Plugin.Metadata.OpenLibrary;
 
-public sealed class OpenLibraryMetadataPlugin : IMetadataGatherer, IPluginConfigurationCapability
+public sealed class OpenLibraryMetadataPlugin : IMetadataGathererCapability, IPluginConfigurationCapability
 {
     private const string Id = "openlibrary";
     private const int MaxDescriptionLength = 2000;

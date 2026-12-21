@@ -6,7 +6,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using SkyCD.Plugin.Metadata.OpenLibrary;
 using SkyCD.Plugin.Metadata.OpenLibrary.Configuration;
-using SkyCD.SDK.Capabilities.Configuration;
+using SkyCD.SDK.UI.Configuration;
 using SkyCD.SDK.Localization;
 using SkyCD.UI.Localization;
 using Xunit;
