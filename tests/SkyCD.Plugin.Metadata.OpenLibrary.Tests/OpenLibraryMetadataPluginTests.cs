@@ -1,4 +1,6 @@
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Localization;
+using SkyCD.SDK.Networking;
+using SkyCD.SDK.UI;
 using SkyCD.Plugin.Metadata.OpenLibrary.Exceptions;
 using System.Collections.Generic;
 using System;
@@ -6,10 +8,9 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Configuration;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.UI.Configuration;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.SDK.Attributes;
-using SkyCD.SDK.Localization;
 using SkyCD.Testing;
 using Xunit;
 
